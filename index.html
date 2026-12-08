@@ -10,11 +10,11 @@
   <link rel="preload" as="image" href="media/campaign/rider.webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css?v=catalog-2">
   <link rel="stylesheet" href="collection.css?v=catalog-2">
-  <link rel="stylesheet" href="product.css?v=catalog-2">
+  <link rel="stylesheet" href="product.css?v=checkout-1">
   <script defer src="gallery-suit.js?v=catalog-2"></script>
   <script defer src="gallery-jacket.js?v=catalog-2"></script>
   <script defer src="catalog.js?v=catalog-2"></script>
-  <script defer src="product.js?v=catalog-2"></script>
+  <script defer src="product.js?v=checkout-1"></script>
 </head>
 <body>
   <a href="#catalog" class="skip">Перейти к каталогу</a>
@@ -23,9 +23,9 @@
       <a class="brand-home" href="#top" aria-label="PEAK NEVER — главная"><img src="media/brand/mark.svg" width="615" height="291" alt=""></a>
       <a href="#suit">Костюм</a>
       <a href="#jacket">Кофта</a>
-      <button type="button" class="selection-trigger" id="selection-trigger">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
-        <span>Мой выбор</span><span class="choice-count" data-choice-count data-zero="true">0</span>
+      <button type="button" class="selection-trigger" id="selection-trigger" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Zm3 1V7a4 4 0 0 1 8 0v2"/></svg>
+        <span>Корзина</span><span class="choice-count" data-choice-count data-zero="true">0</span>
       </button>
     </nav>
   </header>

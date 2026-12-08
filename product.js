@@ -110,11 +110,8 @@
       '<p>Измерения сняты с изделия в разложенном виде.</p></div></details>';
   }
   function ordering() {
-    const channel = api().settings?.telegram
-      ? 'В «Моём выборе» откройте Telegram и отправьте заявку бренду.'
-      : 'Откройте «Мой выбор», скопируйте заявку и отправьте её бренду в переписке.';
-    return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите параметры и нажмите «Добавить в мой выбор». ' +
-      channel + '</p><p>Цену, наличие и условия доставки бренд подтвердит в переписке.</p></div></details>';
+    return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите цвет и размер, нажмите «Оформить заказ» и оставьте контакт в корзине.</p>' +
+      '<p>После запуска магазина менеджер свяжется с вами для подтверждения заказа. Сейчас оформление работает в демо-режиме.</p></div></details>';
   }
   function navigationButton(direction, label) {
     return '<button class="pn-arrow" type="button" data-pn-step="' + direction + '" aria-label="' + label + '">' +
@@ -203,10 +200,6 @@
     showShot((state.shot + direction + length) % length);
     if (zoom.open) refreshZoom();
   }
-  function updateAddButton() {
-    const alreadyChosen = selection.some(entry => id(entry) === id(itemNow()));
-    find(product, '[data-pn-add]').textContent = alreadyChosen ? 'Открыть мой выбор' : 'Добавить в мой выбор';
-  }
   function refreshProduct(openingSrc) {
     const item = itemNow();
     find(product, '[data-pn-color-name]').textContent = api().colors[item.color].title;
@@ -215,7 +208,6 @@
       const field = input.name.slice(3);
       input.checked = state[field] === input.value;
     });
-    updateAddButton();
     loadSeries(openingSrc);
   }
   function openProduct(type, color = 'pine', trim = 'pink', openingSrc) {
@@ -239,7 +231,7 @@
       '<fieldset class="pn-field"><legend>Цвет <strong data-pn-color-name></strong></legend><div class="pn-swatches">' + swatches + '</div></fieldset>' +
       '<fieldset class="pn-field" data-pn-trims><legend>Отделка</legend><div class="pn-options">' + Object.entries(trims).map(([v, n]) => radio('pn-trim', v, n)).join('') + '</div></fieldset>' +
       (type === 'suit' ? '<fieldset class="pn-field"><legend>Размер брюк</legend><div class="pn-options">' + ['M', 'L'].map(v => radio('pn-size', v, sizes[v])).join('') + '</div><p class="pn-small">Верх костюма — единый оверсайз.</p></fieldset>' : '<div class="pn-field"><span class="pn-field-title">Размер</span><p class="pn-single">Единый оверсайз</p></div>') +
-      '<button type="button" class="pn-action" data-pn-add></button>' + measurements(type) + ordering() + '</div></div>';
+      '<button type="button" class="pn-action" data-pn-add aria-haspopup="dialog">Оформить заказ</button>' + measurements(type) + ordering() + '</div></div>';
     refreshProduct(openingSrc);
     show(product);
     const active = find(product, '.pn-thumbs [aria-pressed="true"]');
@@ -250,8 +242,7 @@
     if (!input.matches('input[type="radio"][name^="pn-"]')) return;
     const field = input.name.slice(3);
     state[field] = input.value;
-    if (field === 'size') { updateAddButton(); return; }
-    refreshProduct();
+    if (field !== 'size') refreshProduct();
   });
   product.addEventListener('click', event => {
     const series = event.target.closest('[data-pn-group]');
@@ -281,27 +272,45 @@
     );
     return 'Здравствуйте! Мой выбор PEAK NEVER:\n\n' + lines.join('\n') + '\n\nПодскажите, пожалуйста, наличие и стоимость.';
   }
-  function telegramUrl() {
-    const value = String(api().settings?.telegram || '').trim();
-    const match = /^(?:(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/|@)?([A-Za-z][A-Za-z0-9_]{3,31})\/?$/.exec(value);
-    if (!match) return '';
-    const url = new URL('https://t.me/' + match[1]);
-    url.searchParams.set('text', message());
-    return url.href;
+  function itemCount(total) {
+    const forms = { one: 'вещь', few: 'вещи', many: 'вещей' };
+    return total + ' ' + forms[new Intl.PluralRules('ru').select(total)];
   }
-  function renderSelection() {
-    const rows = selection.map((item, index) => {
+  function cartRows() {
+    return selection.map(item => {
       const title = api().products[item.type].title;
       const firstPhoto = api().gallery(item.type, item.color, item.trim || 'pink')[0];
-      return '<li class="pn-row"><img src="' + escape(firstPhoto.src) + '" width="80" height="106" alt=""><div><h3>' + escape(title) + '</h3><p>' + escape(colorName(item)) + '</p><p>' + escape(itemSize(item)) + '</p></div><button type="button" data-pn-remove="' + index + '" aria-label="Убрать ' + escape(title + ', ' + colorName(item) + ', ' + itemSize(item)) + '">Убрать</button></li>';
+      return '<li class="pn-row"><img src="' + escape(firstPhoto.src) + '" width="80" height="106" alt=""><div><h3>' + escape(title) + '</h3><p>' + escape(colorName(item)) + '</p><p>' + escape(itemSize(item)) + '</p></div><button type="button" data-pn-remove="' + escape(id(item)) + '" aria-label="Убрать ' + escape(title + ', ' + colorName(item) + ', ' + itemSize(item)) + '">Убрать</button></li>';
     }).join('');
-    const url = selection.length ? telegramUrl() : '';
-    choice.innerHTML = closeButton + '<h2 id="pn-choice-title">Мой выбор</h2>' + (selection.length ?
-      '<ul class="pn-list">' + rows + '</ul><div class="pn-choice-actions">' +
-      (url ? '<a class="pn-action" href="' + escape(url) + '" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>' : '') +
-      '<button class="' + (url ? 'pn-secondary' : 'pn-action') + '" type="button" data-pn-copy>Скопировать заявку</button></div>' +
-      '<p class="pn-feedback" role="status" aria-live="polite"></p>' :
-      '<p class="pn-empty">Добавьте модель из каталога, чтобы собрать заявку.</p><button class="pn-action" type="button" data-pn-browse>Перейти в каталог</button>');
+  }
+  function renderSelection() {
+    const heading = '<header class="pn-cart-head"><h2 id="pn-choice-title">Корзина</h2><p class="pn-summary-count"></p></header>';
+    if (!selection.length) {
+      choice.innerHTML = closeButton + heading + '<p class="pn-empty">Корзина пока пуста. Выберите костюм или кофту в каталоге.</p><button class="pn-action" type="button" data-pn-browse>Перейти в каталог</button>';
+      return;
+    }
+    if (!find(choice, '.pn-checkout-form')) {
+      choice.innerHTML = closeButton + heading + '<ul class="pn-list" aria-label="Вещи в корзине"></ul>' +
+        '<form class="pn-checkout-form" method="dialog" autocomplete="off">' +
+        '<label class="pn-contact-field"><span>Телефон или Telegram</span><input type="text" name="contact" maxlength="64" required autocapitalize="none" spellcheck="false" placeholder="+7 900 000-00-00 или @primer" aria-describedby="pn-demo-info"></label>' +
+        '<p class="pn-demo-note" id="pn-demo-info">Демо без отправки. Можно указать вымышленный контакт.</p>' +
+        '<div class="pn-choice-actions"><button class="pn-action" type="submit">Отправить заявку менеджеру</button>' +
+        '<button class="pn-cart-back" type="button" data-pn-browse>Продолжить покупки</button>' +
+        '<button class="pn-cart-back" type="button" data-pn-copy>Скопировать список вещей</button></div></form>' +
+        '<p class="pn-feedback" role="status"></p>';
+    }
+    find(choice, '.pn-list').innerHTML = cartRows();
+    find(choice, '.pn-summary-count').textContent = itemCount(selection.length);
+  }
+  function renderConfirmation(total) {
+    choice.innerHTML = closeButton + '<section class="pn-confirmation"><span class="pn-confirm-mark" aria-hidden="true">' + svg('m5 12 4.5 4.5L19 7') + '</span>' +
+      '<h2 id="pn-choice-title" tabindex="-1">Заявка оформлена</h2>' +
+      '<p class="pn-summary-count">В заявке ' + itemCount(total) + '</p>' +
+      '<p class="pn-confirm-copy">В рабочей версии менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
+      '<p class="pn-demo-note">Это демо. Заявка и контакт никуда не отправлены.</p>' +
+      '<button class="pn-action" type="button" data-pn-browse>Вернуться в каталог</button></section>';
+    choice.scrollTop = 0;
+    find(choice, 'h2').focus({ preventScroll: true });
   }
   function openSelection() {
     if (!api()) return;
@@ -424,8 +433,46 @@
       try { copied = document.execCommand('copy'); } catch { /* Keep the selected text visible. */ }
       if (copied) { box.remove(); find(choice, '[data-pn-copy]').focus(); }
     }
-    status.textContent = copied ? 'Заявка скопирована. Её можно отправить менеджеру.' : 'Текст заявки выделен. Выберите «Копировать».';
+    status.textContent = copied ? 'Список вещей скопирован.' : 'Текст выделен. Выберите «Копировать».';
   }
+  choice.addEventListener('input', event => {
+    if (event.target.name === 'contact') event.target.setCustomValidity('');
+  });
+  choice.addEventListener('invalid', event => {
+    if (event.target.name === 'contact' && event.target.validity.valueMissing) {
+      event.target.setCustomValidity('Введите телефон или имя в Telegram.');
+    }
+  }, true);
+  choice.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    if (!form.matches('.pn-checkout-form')) return;
+    const contact = form.elements.contact;
+    const value = contact.value.trim();
+    const isPhone = /^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''));
+    const isTelegram = /^(?:@|(?:https?:\/\/)?t\.me\/)[a-z][a-z0-9_]{3,31}$/i.test(value);
+    if (!isPhone && !isTelegram) {
+      contact.setCustomValidity('Введите телефон с кодом или имя в Telegram, например @primer.');
+      contact.reportValidity();
+      return;
+    }
+    // Keep an order from consuming cart changes the shopper hasn't reviewed.
+    const displayed = Array.from(choice.querySelectorAll('[data-pn-remove]'), button => button.dataset.pnRemove);
+    read();
+    if (!selection.length || displayed.join(',') !== selection.map(id).join(',')) {
+      count(); renderSelection();
+      const feedback = find(choice, '.pn-feedback');
+      if (feedback) feedback.textContent = 'Корзина изменилась. Проверьте состав заявки.';
+      return;
+    }
+    const total = selection.length;
+    selection = [];
+    save();
+    renderConfirmation(total);
+  });
+  choice.addEventListener('close', () => {
+    if (!choice.open) choice.replaceChildren();
+  });
   choice.addEventListener('click', event => {
     if (event.target.closest('[data-pn-browse]')) {
       choice.close();
@@ -436,10 +483,9 @@
     }
     const remove = event.target.closest('[data-pn-remove]');
     if (remove) {
-      const index = Number(remove.dataset.pnRemove);
-      const item = selection[index];
+      const index = Array.from(choice.querySelectorAll('[data-pn-remove]')).indexOf(remove);
       read();
-      if (item) selection = selection.filter(entry => id(entry) !== id(item));
+      selection = selection.filter(entry => id(entry) !== remove.dataset.pnRemove);
       save(); renderSelection();
       const buttons = choice.querySelectorAll('[data-pn-remove]');
       (buttons[Math.min(index, buttons.length - 1)] || find(choice, '.pn-action')).focus();
@@ -451,8 +497,7 @@
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     read(); count();
-    if (choice.open) renderSelection();
-    if (product.open) updateAddButton();
+    if (choice.open && !find(choice, '.pn-confirmation')) renderSelection();
   });
   window.openProduct = openProduct;
   window.openSelection = openSelection;
