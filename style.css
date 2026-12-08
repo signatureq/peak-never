@@ -73,8 +73,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 .brand-home { flex: 0 0 63px; margin-right: 13px; }
 .brand-home img { width: 100%; height: auto; filter: brightness(0); }
-.sizes-link { margin-left: auto; }
 .selection-trigger {
+  margin-left: auto;
   gap: 7px;
   padding: 0;
   background: transparent;
@@ -150,8 +150,12 @@ a, button { -webkit-tap-highlight-color: transparent; }
   bottom: .6%;
   left: 58.3%;
   transform: translateX(-50%);
-  pointer-events: none;
+  aspect-ratio: 945 / 1793;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
+.rider img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: right bottom; }
 .poster-detail {
   position: absolute;
   right: var(--gutter);
@@ -212,7 +216,6 @@ a, button { -webkit-tap-highlight-color: transparent; }
   :root { --gutter: 18px; scroll-padding-top: 8px; }
   .top-nav { min-height: 54px; gap: 16px; font-size: .75rem; }
   .brand-home { flex-basis: 39px; margin-right: 0; }
-  .top-nav .sizes-link { display: none; }
   .selection-trigger { margin-left: auto; gap: 4px; }
   .selection-trigger svg { width: 15px; height: 15px; }
   .poster { height: clamp(443px, 121vw, 568px); }

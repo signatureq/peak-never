@@ -1,18 +1,17 @@
 (() => {
   "use strict";
 
-  // Set the brand's order chat and prices here once the client supplies them.
   const settings = { telegram: "", prices: { suit: null, jacket: null } };
   const products = {
     suit: {
       title: "Флисовый костюм",
-      description: "Анорак на короткой молнии и брюки свободного кроя. Контрастный нагрудный карман и вставки на локтях.",
-      subtitle: "Анорак и брюки"
+      subtitle: "Анорак и брюки",
+      description: "Анорак на короткой молнии и брюки свободного кроя. Контрастный нагрудный карман и вставки на локтях."
     },
     jacket: {
       title: "Флисовая кофта",
-      description: "Кофта свободного кроя на полной молнии. Высокий воротник, боковые карманы и контрастные вставки на рукавах.",
-      subtitle: "На полной молнии"
+      subtitle: "На полной молнии",
+      description: "Кофта свободного кроя на полной молнии. Высокий воротник, боковые карманы и контрастные вставки на рукавах."
     }
   };
   const colors = {
@@ -21,12 +20,12 @@
     sand: { title: "Песок", hex: "#af8050" },
     neon: { title: "Неон", hex: "#d8ef28" }
   };
+  const groupLabels = { woman: "На девушке", man: "На мужчине", details: "Детали" };
   const filmNames = { pine: "green", cocoa: "brown", sand: "sand", neon: "neon" };
-  const campaignColors = { suit: "cocoa", jacket: "pine" };
-  function photos(type, color, trim = "pink", shot = "front") {
-    if (shot === "styled" && color === campaignColors[type]) return "media/campaign/" + type + ".webp";
-    const finish = color === "neon" ? "neon-" + (trim === "dark" ? "dark" : "pink") : color;
-    return "media/photos/" + [type, finish, shot].join("-") + ".webp";
+  const initialColors = { suit: "cocoa", jacket: "pine" };
+  function gallery(type, color, trim = "pink") {
+    const variant = color === "neon" ? "neon-" + trim : color;
+    return window.PEAK_GALLERIES[type][variant];
   }
   function film(type, color, extension = "mp4") {
     return "media/film/" + type + "-" + filmNames[color] + "." + extension;
@@ -36,74 +35,139 @@
     if (typeof amount === "number") return new Intl.NumberFormat("ru-RU").format(amount) + " ₽";
     return amount || "Цена уточняется";
   }
-  window.PEAK = { products, colors, photos, film, settings, price };
+  window.PEAK = { products, colors, gallery, film, settings, price };
 
-  const grid = document.getElementById("product-grid");
+  // Match the narrow side margins of the wide frame to the studio background.
+  function paintMargins(image, canvas) {
+    const context = canvas.getContext("2d");
+    if (!context || !image.naturalWidth) return;
+    try {
+      context.drawImage(image, 0, 0, 1, image.naturalHeight, 0, 0, 1, canvas.height);
+      context.drawImage(image, image.naturalWidth - 1, 0, 1, image.naturalHeight, 1, 0, 1, canvas.height);
+    } catch { context.clearRect(0, 0, 2, canvas.height); }
+  }
+  const chevron = direction => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="' +
+    (direction < 0 ? 'm14 5-7 7 7 7' : 'm10 5 7 7-7 7') + '"/></svg>';
+
   function makeCard(type) {
-    const item = products[type];
-    let activeColor = campaignColors[type];
+    const model = products[type];
+    let color = initialColors[type];
+    let trim = "pink";
+    let frames = gallery(type, color, trim);
+    let index = 0;
     const article = document.createElement("article");
+    article.id = type;
     article.className = "catalog-card";
     article.dataset.model = type;
+    article.setAttribute("aria-labelledby", "title-" + type);
     article.innerHTML = `
-      <button type="button" class="catalog-frame">
-        <img class="main-shot" width="1008" height="1344" loading="lazy" alt="">
-      </button>
-      <div class="card-info">
-        <h3 class="card-title"><button type="button"></button></h3>
-        <p class="card-desc"></p>
-        <div class="card-colors">
-          <div class="swatch-set" role="group"></div>
-          <span class="card-color-name" aria-live="polite"></span>
+      <header class="card-heading">
+        <h3 id="title-${type}"><button type="button" class="card-title" aria-haspopup="dialog">${model.title}</button></h3>
+        <p>${model.subtitle}</p>
+      </header>
+      <div class="catalog-stage">
+        <button type="button" class="catalog-frame" aria-haspopup="dialog">
+          <canvas class="studio-margins" aria-hidden="true" width="2" height="128"></canvas>
+          <img class="main-shot" loading="lazy" decoding="async" width="1008" height="1344" alt="">
+        </button>
+        <div class="catalog-pager" role="group" aria-label="Листать фотографии">
+          <button type="button" class="catalog-prev" aria-label="Предыдущий кадр">${chevron(-1)}</button>
+          <span class="catalog-counter"></span>
+          <button type="button" class="catalog-next" aria-label="Следующий кадр">${chevron(1)}</button>
         </div>
-      </div>`;
-    const frame = article.querySelector(".catalog-frame");
-    const photo = frame.querySelector(".main-shot");
-    const title = article.querySelector(".card-title button");
-    const swatches = article.querySelector(".swatch-set");
-    const currentColor = article.querySelector(".card-color-name");
-    title.textContent = item.title;
-    article.querySelector(".card-desc").textContent = item.subtitle;
-    swatches.setAttribute("aria-label", "Цвет модели «" + item.title + "»");
-    for (const id of ["cocoa", "pine", "sand", "neon"]) {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.className = "swatch";
-      option.dataset.color = id;
-      option.title = colors[id].title;
-      option.setAttribute("aria-label", colors[id].title);
-      option.style.setProperty("--swatch", colors[id].hex);
-      swatches.append(option);
-    }
+      </div>
+      <div class="card-views" role="group" aria-label="Что посмотреть"></div>
+      <div class="card-purchase">
+        <div class="card-options">
+          <div class="card-colors"><div class="swatch-set" role="group" aria-label="Цвет изделия"></div><span class="card-color-name"></span></div>
+          <label class="catalog-trim" hidden>Отделка
+            <select aria-label="Отделка неоновой модели"><option value="pink">Розовая</option><option value="dark">Тёмная</option></select>
+          </label>
+        </div>
+        <button type="button" class="card-open" aria-haspopup="dialog">Открыть карточку</button>
+      </div>
+      <span class="catalog-announce" role="status" aria-live="polite"></span>`;
+    const get = selector => article.querySelector(selector);
+    const photoButton = get(".catalog-frame");
+    const photo = get(".main-shot");
+    const canvas = get(".studio-margins");
+    const views = get(".card-views");
+    const swatches = get(".swatch-set");
+    const trimControl = get(".catalog-trim");
+    photo.addEventListener("load", () => paintMargins(photo, canvas));
 
-    function select(color) {
-      activeColor = color;
-      const shot = color === campaignColors[type] ? "styled" : "front";
-      frame.dataset.shot = shot;
-      photo.src = photos(type, color, "pink", shot);
-      frame.setAttribute("aria-label", "Выбрать модель «" + item.title + "», цвет «" + colors[color].title + "»");
-      currentColor.textContent = colors[color].title;
+    function renderFrame(position) {
+      index = (position + frames.length) % frames.length;
+      const frame = frames[index];
+      const caption = model.title + ", " + colors[color].title + ". " + groupLabels[frame.group] + ". " + frame.label;
+      photo.alt = caption;
+      photo.src = frame.src;
+      photoButton.dataset.seated = String(frame.src === "media/campaign/suit.webp");
+      photoButton.dataset.detail = String(frame.group === "details");
+      photoButton.dataset.cutout = String(frame.src === "media/campaign/rider.webp");
+      photoButton.setAttribute("aria-label", "Открыть карточку. " + caption);
+      get(".catalog-counter").textContent = (index + 1) + " / " + frames.length;
+      get(".catalog-announce").textContent = caption + ". Кадр " + (index + 1) + " из " + frames.length + ".";
+      for (const button of views.children) {
+        button.setAttribute("aria-pressed", String(button.dataset.group === frame.group));
+      }
+    }
+    function renderVariant(preferredGroup) {
+      frames = gallery(type, color, trim);
+      for (const button of views.children) {
+        button.hidden = !frames.some(frame => frame.group === button.dataset.group);
+      }
+      get(".card-color-name").textContent = colors[color].title;
+      trimControl.hidden = color !== "neon";
       for (const button of swatches.children) {
         button.setAttribute("aria-pressed", String(button.dataset.color === color));
       }
+      renderFrame(Math.max(0, frames.findIndex(frame => frame.group === preferredGroup)));
     }
-    swatches.addEventListener("click", event => {
-      const button = event.target.closest("[data-color]");
-      if (button) select(button.dataset.color);
+    for (const [group, label] of Object.entries(groupLabels)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.group = group;
+      button.textContent = label;
+      button.addEventListener("click", () => renderFrame(frames.findIndex(frame => frame.group === group)));
+      views.append(button);
+    }
+    for (const id of ["cocoa", "pine", "sand", "neon"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "swatch";
+      button.dataset.color = id;
+      button.title = colors[id].title;
+      button.setAttribute("aria-label", colors[id].title);
+      button.style.setProperty("--swatch", colors[id].hex);
+      button.addEventListener("click", () => {
+        if (color === id) return;
+        const group = frames[index].group;
+        color = id;
+        renderVariant(group);
+      });
+      swatches.append(button);
+    }
+    trimControl.querySelector("select").addEventListener("change", event => {
+      const group = frames[index].group;
+      trim = event.target.value;
+      renderVariant(group);
     });
-    const open = () => window.openProduct(type, activeColor, "pink");
-    frame.addEventListener("click", open);
-    title.addEventListener("click", open);
-    select(activeColor);
+    const open = () => window.openProduct(type, color, trim, frames[index].src);
+    for (const target of [photoButton, get(".card-title"), get(".card-open")]) target.addEventListener("click", open);
+    get(".catalog-prev").addEventListener("click", () => renderFrame(index - 1));
+    get(".catalog-next").addEventListener("click", () => renderFrame(index + 1));
+    renderVariant("woman");
     return article;
   }
-  grid.append(makeCard("suit"), makeCard("jacket"));
 
-  document.getElementById("campaign-detail").addEventListener("click", () => window.openProduct("suit", "neon", "pink"));
+  document.getElementById("product-grid").append(makeCard("suit"), makeCard("jacket"));
+  for (const [id, file] of [["campaign-rider", "rider"], ["campaign-detail", "pocket"]]) {
+    document.getElementById(id).addEventListener("click", () => window.openProduct("suit", "neon", "pink", "media/campaign/" + file + ".webp"));
+  }
   document.getElementById("selection-trigger").addEventListener("click", () => window.openSelection());
   const count = document.querySelector("[data-choice-count]");
-  function syncCount(){count.dataset.zero = String(!Number(count.textContent));}
+  function syncCount() { count.dataset.zero = String(!Number(count.textContent)); }
   syncCount();
   new MutationObserver(syncCount).observe(count, { childList: true, characterData: true, subtree: true });
-
 })();
