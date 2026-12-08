@@ -1,0 +1,171 @@
+.collection {
+  padding-block: clamp(26px, 2.1vw, 38px) clamp(44px, 4vw, 70px);
+  color: var(--ink);
+  background: #fff;
+}
+
+.collection-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.collection-heading .section-title {
+  margin: 0;
+  font: 730 clamp(2rem, 3.35vw, 4.15rem)/1.1 Montserrat, Arial, sans-serif;
+  letter-spacing: -.055em;
+  text-transform: none;
+}
+
+.collection-heading p {
+  margin: 0;
+  font-size: .875rem;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.catalog-card {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  min-width: 0;
+  background: #f4f4ef;
+}
+
+.catalog-frame,
+.card-title button,
+.swatch {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.catalog-frame {
+  display: block;
+  width: 100%;
+  height: clamp(230px, 19vw, 300px);
+  overflow: hidden;
+  background: #f7f8f6;
+}
+
+.catalog-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 54%;
+}
+
+.catalog-card[data-model="jacket"] .catalog-frame img { object-position: 50% 25%; }
+.catalog-card[data-model="suit"] .catalog-frame[data-shot="front"] img { object-fit: contain; }
+
+.card-info {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px clamp(14px, 2vw, 32px);
+}
+
+.card-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.7vw, 2rem);
+  font-weight: 740;
+  letter-spacing: -.045em;
+  line-height: 1.14;
+}
+
+.card-title button {
+  text-align: left;
+  letter-spacing: inherit;
+}
+
+.card-desc {
+  margin: 0;
+  font-size: .875rem;
+}
+
+.card-colors,
+.swatch-set {
+  display: flex;
+  align-items: center;
+}
+
+.card-colors {
+  flex-wrap: wrap;
+  gap: 0 7px;
+  margin-top: 11px;
+}
+
+.swatch-set { margin-left: -5px; }
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 32px;
+}
+
+.swatch::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.swatch[aria-pressed="true"]::after {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.card-color-name {
+  font-size: .8125rem;
+  line-height: 1.25;
+}
+
+.catalog-card button:focus-visible {
+  outline: 2px solid var(--green, #026862);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .catalog-card:has(.catalog-frame:hover) .card-title button,
+  .card-title button:hover {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .catalog-card { grid-template-columns: 1fr; }
+  .catalog-frame { height: auto; aspect-ratio: 1.35; }
+  .card-info { padding: 17px; }
+}
+
+@media (max-width: 640px) {
+  .collection { padding-top: 23px; }
+  .collection-heading { margin-bottom: 14px; }
+  .collection-heading p { text-align: right; font-size: .75rem; }
+  .product-grid { gap: 10px; }
+  .catalog-card { display: flex; flex-direction: column; background: transparent; }
+  .catalog-frame { height: auto; aspect-ratio: .96; }
+  .catalog-frame img { object-position: 50% 68%; }
+  .card-info { width: 100%; padding: 10px 0 0; gap: 3px; }
+  .card-title { font-size: .98rem; }
+  .card-desc { font-size: .8125rem; }
+  .card-colors { margin-top: 3px; }
+  .swatch-set { margin-left: -6px; }
+  .swatch { width: 26px; height: 30px; }
+  .swatch::after { width: 11px; height: 11px; }
+}

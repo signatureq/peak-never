@@ -1,0 +1,240 @@
+.lookbook {
+  padding-block: clamp(2.75rem, 4.5vw, 5rem);
+  color: var(--ink, #1d211e);
+  background: #f4f4ef;
+}
+
+.lookbook .section-title {
+  margin: 0 0 clamp(1.25rem, 2vw, 2rem);
+  font-family: inherit;
+  font-weight: 730;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: -.045em;
+}
+
+.lookbook-rail {
+  display: grid;
+  grid-template-columns: 1.04fr .92fr 1.04fr;
+  gap: clamp(.75rem, 1.55vw, 1.625rem);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lookbook-rail li {
+  min-width: 0;
+}
+
+.lookbook-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lookbook-cover {
+  position: relative;
+  display: block;
+  height: clamp(16rem, 32vw, 34rem);
+  overflow: hidden;
+  background: #e4e4df;
+}
+
+.lookbook-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 49%;
+}
+
+.lookbook-rail li:first-child img {
+  object-position: 50% 15%;
+}
+
+.lookbook-rail li:last-child img {
+  object-position: 50% 8%;
+}
+
+.lookbook-play,
+.lookbook-player-close {
+  display: grid;
+  place-items: center;
+  height: 2.875rem;
+  width: 2.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+}
+
+.lookbook-play {
+  position: absolute;
+  bottom: clamp(.65rem, 1vw, 1rem);
+  left: clamp(.65rem, 1vw, 1rem);
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  width: auto;
+  height: 2rem;
+  padding-inline: .65rem;
+  border-radius: 0;
+  background: #1d211e;
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.lookbook-play svg,
+.lookbook-player-close svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.lookbook-play svg {
+  width: .9rem;
+  height: .9rem;
+}
+
+.lookbook-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: .3rem .875rem;
+  padding-block: .875rem .25rem;
+}
+
+.lookbook-model {
+  font-size: clamp(1rem, 1.45vw, 1.35rem);
+  font-weight: 690;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+
+.lookbook-color {
+  color: #484246;
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.lookbook-card:focus-visible,
+.lookbook-player button:focus-visible {
+  outline: 3px solid #a9255d;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .lookbook-card:hover .lookbook-play,
+  .lookbook-player-close:hover {
+    color: #1d211e;
+    background: #f5c5d6;
+  }
+}
+
+@media (max-width: 46rem) {
+  .lookbook-rail {
+    --lookbook-gutter: var(--gutter, 18px);
+    grid-template-columns: none;
+    grid-auto-columns: min(79vw, 25rem);
+    grid-auto-flow: column;
+    gap: .75rem;
+    margin-inline: calc(-1 * var(--lookbook-gutter));
+    padding: .25rem var(--lookbook-gutter) .65rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--lookbook-gutter);
+    scrollbar-width: thin;
+    scrollbar-color: #9c9f96 transparent;
+  }
+
+  .lookbook-rail li {
+    scroll-snap-align: start;
+  }
+
+  .lookbook-cover {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+}
+
+.lookbook-player {
+  width: min(94vw, 25rem, calc((100vh - 7rem) * .5625));
+  width: min(94vw, 25rem, calc((100dvh - 7rem) * .5625));
+  max-width: 100%;
+  max-height: 96vh;
+  max-height: 96dvh;
+  box-sizing: content-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink, #1d211e);
+  background: #fff;
+  overflow: auto;
+}
+
+.lookbook-player::backdrop {
+  background: rgb(18 22 20 / 84%);
+}
+
+html:has(.lookbook-player[open]) {
+  overflow: hidden;
+}
+
+.lookbook-player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem;
+  padding-left: 1rem;
+}
+
+.lookbook-player-bar h2 {
+  margin: 0;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.lookbook-player-close {
+  flex: none;
+  color: var(--ink, #222421);
+  background: transparent;
+  cursor: pointer;
+}
+
+.lookbook-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  background: #141615;
+}
+
+.lookbook-player-error:not([hidden]) {
+  display: grid;
+  gap: .65rem;
+  padding: 1rem;
+}
+
+.lookbook-player-error button {
+  place-self: start;
+  padding: .55rem;
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}

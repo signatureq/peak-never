@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c5d6">
+  <meta name="description" content="Флисовая коллекция PEAK NEVER. Выберите унисекс-костюм или кофту, посмотрите посадку в движении и сравните замеры.">
+  <title>PEAK NEVER — флисовая коллекция унисекс</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="media/campaign/rider.webp" fetchpriority="high">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="collection.css">
+  <link rel="stylesheet" href="product.css">
+  <link rel="stylesheet" href="lookbook.css">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="product.js"></script>
+  <script defer src="lookbook.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a href="#catalog" class="skip">Перейти к каталогу</a>
+  <header id="top" class="site-header">
+    <nav class="shell top-nav" aria-label="Основное меню">
+      <a class="brand-home" href="#top" aria-label="PEAK NEVER — главная"><img src="media/brand/mark.svg" width="615" height="291" alt=""></a>
+      <a href="#catalog">Каталог</a>
+      <a href="#lookbook">Лукбук</a>
+      <a class="sizes-link" href="#guide">Размеры</a>
+      <button type="button" class="selection-trigger" id="selection-trigger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+        <span>Мой выбор</span><span class="choice-count" data-choice-count data-zero="true">0</span>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section class="campaign" aria-labelledby="campaign-title">
+      <div class="poster">
+        <img class="poster-wordmark" src="media/brand/wordmark.svg" width="885" height="81" alt="PEAK NEVER">
+        <div class="poster-copy">
+          <h1 id="campaign-title">Флисовая<br>коллекция</h1>
+          <p><span>Костюмы и кофты</span> унисекс<br> в четырёх цветах.</p>
+          <a class="catalog-cta" href="#catalog">Смотреть каталог</a>
+        </div>
+        <img class="rider" src="media/campaign/rider.webp" width="945" height="1793" fetchpriority="high" alt="Модель в неоновом флисовом костюме с розовой отделкой опирается на сноуборд">
+        <button id="campaign-detail" class="poster-detail" type="button" aria-label="Посмотреть костюм цвета «Неон» с розовой отделкой">
+          <img src="media/campaign/pocket.webp" width="558" height="620" alt="">
+          <strong>Нагрудный карман</strong><span>Костюм, цвет «Неон»</span>
+        </button>
+      </div>
+    </section>
+    <section class="collection" id="catalog" aria-labelledby="catalog-title">
+      <div class="shell">
+        <div class="collection-heading"><h2 class="section-title" id="catalog-title">Каталог</h2><p>Костюмы и кофты</p></div>
+        <div class="product-grid" id="product-grid"></div>
+        <noscript><p>В коллекции флисовый костюм с короткой молнией и кофта на полной молнии. Включите JavaScript, чтобы выбрать цвет и посмотреть замеры.</p></noscript>
+      </div>
+    </section>
+    <section class="lookbook" id="lookbook" aria-labelledby="lookbook-title"></section>
+    <section class="guide" id="guide" aria-labelledby="guide-title"></section>
+  </main>
+  <footer class="footer"><div class="shell">
+    <div class="footer-main">
+      <a class="footer-brand" href="#top" aria-label="PEAK NEVER — в начало"><img src="media/brand/logo.svg" alt="PEAK NEVER" width="300" height="98"></a>
+      <p>Никогда не останавливайся<br>на достигнутой вершине.</p>
+    </div>
+    <div class="footer-bottom"><span>© PEAK NEVER</span><nav aria-label="Навигация в подвале"><a href="#catalog">Каталог</a><a href="#lookbook">Лукбук</a><a href="#guide">Размеры и заказ</a></nav></div>
+  </div></footer>
+</body>
+</html>
