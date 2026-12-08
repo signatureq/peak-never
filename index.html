@@ -11,10 +11,12 @@
   <link rel="stylesheet" href="style.css?v=catalog-2">
   <link rel="stylesheet" href="collection.css?v=catalog-2">
   <link rel="stylesheet" href="product.css?v=checkout-1">
+  <link rel="stylesheet" href="films.css?v=1">
   <script defer src="gallery-suit.js?v=catalog-2"></script>
   <script defer src="gallery-jacket.js?v=catalog-2"></script>
   <script defer src="catalog.js?v=catalog-2"></script>
   <script defer src="product.js?v=checkout-1"></script>
+  <script defer src="films.js?v=1"></script>
 </head>
 <body>
   <a href="#catalog" class="skip">Перейти к каталогу</a>
@@ -23,6 +25,7 @@
       <a class="brand-home" href="#top" aria-label="PEAK NEVER — главная"><img src="media/brand/mark.svg" width="615" height="291" alt=""></a>
       <a href="#suit">Костюм</a>
       <a href="#jacket">Кофта</a>
+      <a href="#films">Видео</a>
       <button type="button" class="selection-trigger" id="selection-trigger" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Zm3 1V7a4 4 0 0 1 8 0v2"/></svg>
         <span>Корзина</span><span class="choice-count" data-choice-count data-zero="true">0</span>
@@ -54,13 +57,41 @@
         <noscript><p>В коллекции флисовый костюм с короткой молнией и кофта на полной молнии. Включите JavaScript, чтобы выбрать цвет и посмотреть замеры.</p></noscript>
       </div>
     </section>
+    <section class="film-section" id="films" aria-labelledby="films-title">
+      <div class="shell">
+        <div class="film-head" id="lookbook">
+          <h2 id="films-title">Примерка в движении</h2>
+          <div class="film-models" role="group" aria-label="Выбрать модель для видео">
+            <button type="button" data-film-model="suit" aria-pressed="true" aria-controls="film-strip">Костюм</button>
+            <button type="button" data-film-model="jacket" aria-pressed="false" aria-controls="film-strip">Кофта</button>
+          </div>
+        </div>
+        <ul class="film-strip" id="film-strip" aria-label="Видео примерки"></ul>
+        <noscript><p><a href="media/film/suit-green.mp4">Смотреть примерку костюма «Хвоя»</a> · <a href="media/film/jacket-sand.mp4">Смотреть примерку кофты «Песок»</a></p></noscript>
+      </div>
+    </section>
   </main>
   <footer class="footer"><div class="shell">
     <div class="footer-main">
       <a class="footer-brand" href="#top" aria-label="PEAK NEVER — в начало"><img src="media/brand/logo.svg" alt="PEAK NEVER" width="300" height="98"></a>
       <p>Никогда не останавливайся<br>на достигнутой вершине.</p>
     </div>
-    <div class="footer-bottom"><span>© PEAK NEVER</span><nav aria-label="Навигация в подвале"><a href="#suit">Флисовый костюм</a><a href="#jacket">Флисовая кофта</a><a href="#top">Наверх</a></nav></div>
+    <div class="footer-bottom"><span>© PEAK NEVER</span><nav aria-label="Навигация в подвале"><a href="#suit">Флисовый костюм</a><a href="#jacket">Флисовая кофта</a><a href="#films">Видео</a><a href="#top">Наверх</a></nav></div>
   </div></footer>
+  <dialog class="film-dialog" id="film-dialog" aria-labelledby="film-viewer-title">
+    <div class="film-viewer-head">
+      <h2 id="film-viewer-title" aria-live="polite" aria-atomic="true"></h2>
+      <button type="button" data-film-close aria-label="Закрыть видео" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="film-screen">
+      <video playsinline controls preload="none"></video>
+      <div class="film-error" hidden><span role="status">Не удалось загрузить видео.</span> <button type="button" data-film-retry>Повторить</button></div>
+    </div>
+    <div class="film-viewer-foot">
+      <button class="film-skip" type="button" data-film-step="-1" aria-label="Предыдущий цвет"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+      <button class="film-product" type="button" data-film-product></button>
+      <button class="film-skip" type="button" data-film-step="1" aria-label="Следующий цвет"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+    </div>
+  </dialog>
 </body>
 </html>
