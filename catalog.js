@@ -15,14 +15,15 @@
     }
   };
   const colors = {
-    pine: { title: "Хвоя", hex: "#176247" },
-    cocoa: { title: "Шоколад", hex: "#3d302a" },
-    sand: { title: "Песок", hex: "#af8050" },
-    neon: { title: "Неон", hex: "#d8ef28" }
+    neon: { title: "Неоновый лайм", hex: "#d8ef28" },
+    pine: { title: "Малахит", hex: "#176247" },
+    cocoa: { title: "Шоколадный", hex: "#3d302a" },
+    sand: { title: "Песочный", hex: "#af8050" }
   };
   const groupLabels = { woman: "На девушке", man: "На мужчине", details: "Детали" };
   const filmNames = { pine: "green", cocoa: "brown", sand: "sand", neon: "neon" };
   const initialColors = { suit: "cocoa", jacket: "pine" };
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
   function gallery(type, color, trim = "pink") {
     const variant = color === "neon" ? "neon-" + trim : color;
     return window.PEAK_GALLERIES[type][variant];
@@ -94,7 +95,16 @@
     const views = get(".card-views");
     const swatches = get(".swatch-set");
     const trimControl = get(".catalog-trim");
-    photo.addEventListener("load", () => paintMargins(photo, canvas));
+    let frameAnimation;
+    photo.addEventListener("load", () => {
+      paintMargins(photo, canvas);
+      if (!motion.matches) return;
+      frameAnimation?.cancel();
+      frameAnimation = photoButton.animate([{ opacity: 0.6 }, { opacity: 1 }], {
+        duration: 220,
+        easing: "ease-out"
+      });
+    });
 
     function renderFrame(position) {
       index = (position + frames.length) % frames.length;
@@ -132,14 +142,14 @@
       button.addEventListener("click", () => renderFrame(frames.findIndex(frame => frame.group === group)));
       views.append(button);
     }
-    for (const id of ["cocoa", "pine", "sand", "neon"]) {
+    for (const [id, option] of Object.entries(colors)) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "swatch";
       button.dataset.color = id;
-      button.title = colors[id].title;
-      button.setAttribute("aria-label", colors[id].title);
-      button.style.setProperty("--swatch", colors[id].hex);
+      button.title = option.title;
+      button.setAttribute("aria-label", option.title);
+      button.style.setProperty("--swatch", option.hex);
       button.addEventListener("click", () => {
         if (color === id) return;
         const group = frames[index].group;

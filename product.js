@@ -2,10 +2,11 @@
   'use strict';
 
   const types = ['suit', 'jacket'];
-  const colors = ['pine', 'cocoa', 'sand', 'neon'];
+  const colors = Object.keys(window.PEAK.colors);
   const trims = { pink: 'Розовая', dark: 'Тёмная' };
   const sizes = { M: 'M (46–48)', L: 'L (48–50)', OS: 'Единый оверсайз' };
   const groups = { woman: 'На девушке', man: 'На мужчине', details: 'Детали', film: 'Видео' };
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const key = 'peak-never-selection-v1';
   const product = document.createElement('dialog');
   const choice = document.createElement('dialog');
@@ -141,6 +142,12 @@
       rail.scrollLeft = left + button.offsetWidth - rail.clientWidth;
     }
   }
+  product.addEventListener('load', event => {
+    const image = event.target;
+    if (!motion.matches || !product.open || !image.matches('.pn-stage img')) return;
+    image.getAnimations().forEach(animation => animation.cancel());
+    image.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+  }, true);
   function showShot(index) {
     const { frames } = state;
     state.shot = index;
@@ -169,7 +176,7 @@
       stage.append(video);
     } else {
       const image = find(picture, 'img');
-      picture.classList.toggle('pn-on-pink', frame.src === 'media/campaign/rider.webp');
+      picture.classList.toggle('pn-cutout', frame.src === 'media/campaign/rider.webp');
       image.src = frame.src;
       image.alt = label;
       picture.setAttribute('aria-label', 'Рассмотреть крупнее. ' + label);
@@ -352,7 +359,7 @@
     const frame = state.frames[state.shot];
     zoomImage.src = frame.src;
     zoomImage.alt = api().products[state.type].title + ', ' + colorName(itemNow()) + '. ' + frame.label;
-    zoomImage.classList.toggle('pn-on-pink', frame.src === 'media/campaign/rider.webp');
+    zoomImage.classList.toggle('pn-cutout', frame.src === 'media/campaign/rider.webp');
     find(zoom, '#pn-zoom-title').textContent = frame.label;
     find(zoom, '.pn-zoom-count').textContent = (state.shot + 1) + ' / ' + (state.frames.length - 1);
     setZoomScale(false);

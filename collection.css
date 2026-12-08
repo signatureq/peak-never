@@ -40,7 +40,7 @@
 .main-shot { object-fit: contain; }
 .catalog-frame[data-seated="true"] > * { transform: scale(1.48); transform-origin: 54% 60%; }
 .catalog-frame[data-detail="true"] .main-shot { object-fit: cover; }
-.catalog-frame[data-cutout="true"] { background: var(--campaign-pink); }
+.catalog-frame[data-cutout="true"] { background: var(--campaign-surface); }
 .catalog-frame[data-cutout="true"] .studio-margins { display: none; }
 .catalog-pager {
   position: absolute;
@@ -57,7 +57,7 @@
   width: 42px;
   height: 40px;
 }
-.catalog-pager button:hover { background: var(--campaign-pink); }
+.catalog-pager button:hover { background: var(--campaign-surface); }
 .catalog-pager svg { display: block; width: 16px; height: 16px; }
 .catalog-counter { min-width: 43px; text-align: center; font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .card-views {
@@ -81,8 +81,8 @@
 .card-colors { gap: 7px; flex-wrap: wrap; }
 .swatch-set { margin-left: -5px; }
 .swatch { display: grid; place-items: center; width: 31px; height: 42px; }
-.swatch::after { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--swatch); }
-.swatch[aria-pressed="true"]::after { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.swatch::after { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--swatch); outline: 1.5px solid transparent; }
+.swatch[aria-pressed="true"]::after { outline-color: var(--ink); outline-offset: 3px; }
 .card-color-name, .catalog-trim { font-size: .85rem; }
 .catalog-trim { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 4px; }
 .catalog-trim[hidden], .card-views [hidden] { display: none; }
@@ -106,6 +106,14 @@
 }
 .card-open:hover { background: var(--green); border-color: var(--green); }
 .catalog-announce { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-pager button, .catalog-card .card-open { transition: background-color 180ms ease-out, border-color 180ms ease-out; }
+  .swatch::after { transition: outline-color 180ms ease-out, outline-offset 240ms var(--ease-out); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .main-shot { transition: scale 500ms var(--ease-out); }
+  .catalog-frame:hover .main-shot { scale: 1.025; }
+}
 @media (min-width: 721px) and (max-width: 960px) {
   .catalog-frame[data-seated="true"] > * { transform: scale(1.32); }
   .card-purchase { flex-wrap: wrap; }

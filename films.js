@@ -27,9 +27,10 @@
   let model = 'suit';
   let activeIndex = 0;
 
-  function renderStrip() {
+  function renderStrip(changed = false) {
     modelButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filmModel === model)));
     strip.setAttribute('aria-label', 'Видео примерки. ' + products[model].title);
+    strip.classList.toggle('film-strip-changed', changed);
     strip.innerHTML = filmsByModel[model].map(({ color, cover, position }) => {
       const label = colors[color].title;
       const poster = cover || film(model, color, 'webp');
@@ -58,7 +59,7 @@
   modelButtons.forEach(button => button.addEventListener('click', () => {
     if (model === button.dataset.filmModel) return;
     model = button.dataset.filmModel;
-    renderStrip();
+    renderStrip(true);
   }));
   strip.addEventListener('click', event => {
     const button = event.target.closest('[data-film-color]');

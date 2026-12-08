@@ -9,14 +9,14 @@
 :root {
   --ink: #1d211e;
   --paper: #fff;
-  --campaign-pink: #f5c5d6;
-  --pink: #fb4c9b;
+  --campaign-surface: #ebe4d9;
   --green: #026862;
   --lime: #eef923;
   --graphite: #484246;
   --body: Montserrat, Arial, sans-serif;
   --display: Montserrat, Arial, sans-serif;
   --gutter: clamp(20px, 3.8vw, 68px);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
   font: 500 100%/1.45 var(--body);
   background: var(--paper);
   color: var(--ink);
@@ -57,7 +57,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 .skip:focus { transform: none; }
 
-.site-header, .campaign { background: var(--campaign-pink); }
+.site-header, .campaign { background: var(--campaign-surface); }
 .top-nav {
   display: flex;
   align-items: center;
@@ -100,25 +100,16 @@ a, button { -webkit-tap-highlight-color: transparent; }
   overflow: hidden;
   max-width: 1800px;
   margin: auto;
-  height: clamp(560px, 44.9vw, 705px);
 }
 .poster-wordmark {
-  position: absolute;
-  top: min(1.75vw, 32px);
-  left: var(--gutter);
-  width: calc(100% - var(--gutter) * 2);
+  width: 100%;
   height: auto;
   pointer-events: none;
 }
-.poster-copy {
-  position: absolute;
-  left: var(--gutter);
-  bottom: clamp(42px, 4.7vw, 78px);
-  z-index: 2;
-}
+.poster-copy { z-index: 2; }
 .poster-copy h1 {
   margin: 0;
-  font-size: clamp(3.2rem, 4.9vw, 6.1rem);
+  font-size: clamp(2.5rem, 4.9vw, 5.9rem);
   line-height: .96;
   font-weight: 760;
   letter-spacing: -.06em;
@@ -142,14 +133,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 .catalog-cta:hover { background: var(--green); }
 .rider {
-  position: absolute;
   z-index: 1;
-  height: 97%;
   width: auto;
-  max-width: none;
-  bottom: .6%;
-  left: 58.3%;
-  transform: translateX(-50%);
   aspect-ratio: 945 / 1793;
   padding: 0;
   border: 0;
@@ -157,10 +142,6 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 .rider img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: right bottom; }
 .poster-detail {
-  position: absolute;
-  right: var(--gutter);
-  bottom: clamp(43px, 4.7vw, 78px);
-  width: clamp(140px, 14vw, 225px);
   padding: 0;
   text-align: left;
   background: none;
@@ -182,7 +163,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .poster-detail span { margin-top: 2px; font-size: .8rem; }
 .poster-detail:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 
-.footer { background: var(--campaign-pink); }
+.footer { background: var(--campaign-surface); }
 .footer-main, .footer-bottom, .footer-bottom nav {
   display: flex;
   align-items: center;
@@ -199,16 +180,42 @@ a, button { -webkit-tap-highlight-color: transparent; }
   font-size: clamp(1.1rem, 2.2vw, 2.1rem);
   line-height: 1.15;
 }
-.footer-bottom { padding: 18px 0 22px; border-top: 1px solid #c99ead; font-size: .8125rem; }
+.footer-bottom { padding: 18px 0 22px; border-top: 1px solid #c9beac; font-size: .8125rem; }
 .footer-bottom a { font-weight: 650; }
+@media (min-width: 641px) {
+  .poster {
+    --poster-bottom: clamp(32px, 4vw, 64px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .62fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(10px, 1.1vw, 20px) clamp(16px, 2.4vw, 36px);
+    height: clamp(560px, 44.9vw, 705px);
+    padding: clamp(12px, 1.75vw, 32px) var(--gutter) 0;
+  }
+  .poster-wordmark { grid-column: 1 / -1; }
+  .poster-copy { grid-area: 2 / 1; align-self: end; margin-bottom: var(--poster-bottom); }
+  .rider {
+    position: absolute;
+    left: 58.3%;
+    bottom: .6%;
+    height: 97%;
+    transform: translateX(-50%);
+  }
+  .poster-detail {
+    grid-area: 2 / 3;
+    align-self: end;
+    justify-self: end;
+    width: clamp(128px, 14vw, 225px);
+    max-width: 100%;
+    margin-bottom: var(--poster-bottom);
+  }
+}
 @media (min-width: 641px) and (max-width: 850px) {
   .poster { height: 510px; }
-  .poster-copy { bottom: 38px; }
-  .poster-copy h1 { font-size: 3.1rem; }
   .rider { height: 90%; }
-  .poster-detail { width: 100px; }
 }
 @media (min-width: 641px) and (max-width: 719px) {
+  .poster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rider { left: 71%; }
   .poster-detail { display: none; }
 }
@@ -219,18 +226,22 @@ a, button { -webkit-tap-highlight-color: transparent; }
   .selection-trigger { margin-left: auto; gap: 4px; }
   .selection-trigger svg { width: 15px; height: 15px; }
   .poster { height: clamp(443px, 121vw, 568px); }
-  .poster-wordmark { top: 12px; }
+  .poster-wordmark {
+    position: absolute;
+    top: 12px;
+    left: var(--gutter);
+    width: calc(100% - var(--gutter) * 2);
+  }
   .rider {
-    left: auto;
+    position: absolute;
     right: -1.6%;
     bottom: 2.7%;
     height: 85%;
     max-width: 62%;
     object-fit: contain;
     object-position: right bottom;
-    transform: none;
   }
-  .poster-copy { bottom: 34px; width: 54%; }
+  .poster-copy { position: absolute; bottom: 34px; left: var(--gutter); width: 54%; }
   .poster-copy h1 { font-size: clamp(1.95rem, 7.8vw, 3rem); line-height: 1; letter-spacing: -.065em; }
   .poster-copy p { max-width: 145px; margin: 12px 0 18px; font-size: .85rem; font-weight: 550; line-height: 1.4; }
   .poster-copy p span { display: block; }
@@ -247,6 +258,28 @@ a, button { -webkit-tap-highlight-color: transparent; }
   .poster-copy p { max-width: 125px; font-size: .81rem; }
   .catalog-cta { padding-inline: 8px; }
   .poster .rider { height: 80%; max-width: 55%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .poster-wordmark { animation: wordmark-enter 680ms var(--ease-out) both; }
+  .rider img { animation: rider-enter 720ms var(--ease-out) 75ms both; }
+  .poster-copy, .poster-detail { animation: poster-copy-enter 500ms var(--ease-out) 140ms both; }
+  .catalog-cta { transition: background-color 160ms ease-out; }
+  :is(.pn-product, .film-dialog)[open] { animation: dialog-enter 300ms var(--ease-out); }
+  :is(.pn-product, .film-dialog)[open]::backdrop { animation: overlay-enter 240ms ease-out; }
+  @keyframes wordmark-enter {
+    from { clip-path: polygon(0 0, 0 0, -8% 100%, 0 100%); }
+    to { clip-path: polygon(0 0, 108% 0, 100% 100%, 0 100%); }
+  }
+  @keyframes rider-enter {
+    from { opacity: .25; transform: translate(20px, 16px); }
+  }
+  @keyframes poster-copy-enter {
+    from { opacity: .5; transform: translateY(10px); }
+  }
+  @keyframes dialog-enter {
+    from { opacity: .5; transform: translateY(10px); }
+  }
+  @keyframes overlay-enter { from { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
