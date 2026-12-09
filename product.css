@@ -261,6 +261,17 @@
   gap: 16px;
 }
 .pn-contact-field { gap: 6px; font-size: .94rem; font-weight: 600; line-height: 1.4; }
+.pn-delivery { margin: 0; }
+.pn-delivery legend { margin-bottom: 6px; font-weight: 600; }
+.pn-delivery .pn-options { gap: 10px; }
+.pn-delivery .pn-option { flex: 1; }
+.pn-delivery .pn-option span {
+  width: 100%;
+  min-height: 46px;
+  border-color: #929590;
+  font-weight: 600;
+}
+.pn-delivery .pn-option:hover span { border-color: var(--pn-ink); }
 .pn-contact-field :is(input, textarea) {
   width: 100%;
   min-width: 0;
@@ -425,7 +436,8 @@
   .pn-choice .pn-list { margin-block: 18px 20px; }
   .pn-row { grid-template-columns: clamp(52px, 17vw, 76px) minmax(0, 1fr) auto; gap: 10px; padding-block: 13px; }
   .pn-checkout-form { gap: 13px; }
-  .pn-contact-field { gap: 5px; font-size: .9rem; }
+  .pn-contact-field, .pn-delivery legend { font-size: .9rem; }
+  .pn-contact-field { gap: 5px; }
   .pn-contact-field :is(input, textarea) { padding: 10px 11px; min-height: 46px; }
   .pn-order-note, .pn-send-error { font-size: .84rem; }
   .pn-confirmation { gap: 16px; min-height: min(390px, 72dvh); }

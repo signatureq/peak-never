@@ -10,6 +10,14 @@
   const key = 'peak-never-selection-v1';
   const orderEmail = 'boyarinovan91@mail.ru';
   const orderSubject = 'Новая заявка с сайта PEAK NEVER';
+  const checkoutFields = ['customer', 'contact', 'delivery', 'city', 'pickup', 'comment'];
+  const requiredMessages = {
+    customer: 'Укажите, как к вам обращаться.',
+    contact: 'Введите телефон или имя в Telegram.',
+    delivery: 'Выберите СДЭК или Ozon.',
+    city: 'Укажите город или населённый пункт.',
+    pickup: 'Укажите адрес пункта выдачи.'
+  };
   const product = document.createElement('dialog');
   const choice = document.createElement('dialog');
   const zoom = document.createElement('dialog');
@@ -126,7 +134,7 @@
   }
   function ordering() {
     return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите цвет и размер, нажмите «Оформить заказ» и проверьте товары в корзине.</p>' +
-      '<p>Укажите имя и телефон или Telegram. Отправьте заявку, и менеджер свяжется с вами, чтобы уточнить наличие, стоимость и доставку.</p></div></details>';
+      '<p>Укажите имя и телефон или Telegram. Выберите СДЭК или Ozon, введите город и адрес пункта выдачи. После отправки заявки менеджер свяжется с вами, чтобы уточнить наличие, стоимость и доставку.</p></div></details>';
   }
   function navigationButton(direction, label) {
     return '<button class="pn-arrow" type="button" data-pn-step="' + direction + '" aria-label="' + label + '">' +
@@ -320,6 +328,12 @@
         '<form class="pn-checkout-form" method="post" action="https://formsubmit.co/ajax/' + orderEmail + '">' +
         '<label class="pn-contact-field"><span>Ваше имя</span><input type="text" name="customer" maxlength="80" required autocomplete="given-name" placeholder="Как к вам обращаться"></label>' +
         '<label class="pn-contact-field"><span>Телефон или Telegram</span><input type="text" name="contact" maxlength="64" required autocapitalize="none" spellcheck="false" placeholder="+7 900 000-00-00 или @primer"></label>' +
+        '<fieldset class="pn-field pn-delivery"><legend>Доставка в пункт выдачи</legend><div class="pn-options">' +
+        '<label class="pn-option"><input type="radio" name="delivery" value="СДЭК" required><span>СДЭК</span></label>' +
+        '<label class="pn-option"><input type="radio" name="delivery" value="Ozon" required><span>Ozon</span></label>' +
+        '</div></fieldset>' +
+        '<label class="pn-contact-field"><span>Город или населённый пункт</span><input type="text" name="city" maxlength="120" required autocomplete="address-level2" placeholder="Например, Екатеринбург"></label>' +
+        '<label class="pn-contact-field"><span>Адрес пункта выдачи</span><input type="text" name="pickup" maxlength="250" required autocomplete="off" placeholder="Улица, дом, корпус"></label>' +
         '<label class="pn-contact-field"><span>Комментарий к заказу (необязательно)</span><textarea name="comment" rows="2" maxlength="1000" placeholder="Например, вопрос о размере или доставке"></textarea></label>' +
         '<input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">' +
         '<p class="pn-order-note">Менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
@@ -336,7 +350,7 @@
     if (failedOrder) {
       const fields = find(choice, 'form').elements;
       // If another cart is open, keep any new contact information the shopper is typing.
-      if (!fields.customer.value && !fields.contact.value && !fields.comment.value) {
+      if (checkoutFields.every(name => !fields[name].value)) {
         for (const [key, value] of Object.entries(failedOrder.fields)) fields[key].value = value;
       }
       const link = document.createElement('a');
@@ -482,6 +496,9 @@
       _honey: fields._honey.value,
       'Имя покупателя': fields.customer.value.trim(),
       [isPhone ? 'Телефон' : 'Telegram']: fields.contact.value.trim(),
+      'Служба доставки': fields.delivery.value,
+      'Город или населённый пункт': fields.city.value.trim(),
+      'Адрес ПВЗ': fields.pickup.value.trim(),
       'Количество позиций': String(items.length)
     };
     items.forEach((item, index) => {
@@ -493,8 +510,8 @@
   }
   async function sendOrder(form, items, isPhone) {
     const payload = orderPayload(form, items, isPhone);
-    // Keep contact details only in this page's memory for a possible retry.
-    const fields = Object.fromEntries(['customer', 'contact', 'comment'].map(name => [name, form.elements[name].value]));
+    // Keep contact and pickup details only in this page's memory for a possible retry.
+    const fields = Object.fromEntries(checkoutFields.map(name => [name, form.elements[name].value]));
     pendingOrder = { items };
     failedOrder = null;
     const controller = new AbortController();
@@ -548,25 +565,31 @@
     updateSubmitButton();
   }
   choice.addEventListener('input', event => {
-    event.target.setCustomValidity('');
+    if (event.target.name === 'delivery') {
+      for (const radio of event.target.form.elements.delivery) radio.setCustomValidity('');
+    } else {
+      event.target.setCustomValidity('');
+    }
     if (failedOrder && Object.hasOwn(failedOrder.fields, event.target.name)) {
       failedOrder.fields[event.target.name] = event.target.value;
     }
   });
   choice.addEventListener('invalid', event => {
     if (!event.target.validity.valueMissing) return;
-    if (event.target.name === 'customer') event.target.setCustomValidity('Укажите, как к вам обращаться.');
-    if (event.target.name === 'contact') event.target.setCustomValidity('Введите телефон или имя в Telegram.');
+    const message = requiredMessages[event.target.name];
+    if (message) event.target.setCustomValidity(message);
   }, true);
   choice.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
     if (pendingOrder || !form.matches('.pn-checkout-form') || form.elements._honey.value) return;
-    const customer = form.elements.customer;
-    if (!customer.value.trim()) {
-      customer.setCustomValidity('Укажите, как к вам обращаться.');
-      customer.reportValidity();
-      return;
+    for (const name of ['customer', 'city', 'pickup']) {
+      const field = form.elements[name];
+      if (!field.value.trim()) {
+        field.setCustomValidity(requiredMessages[name]);
+        field.reportValidity();
+        return;
+      }
     }
     const contact = form.elements.contact;
     const value = contact.value.trim();
