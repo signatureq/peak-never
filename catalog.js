@@ -23,7 +23,6 @@
   const groupLabels = { woman: "На девушке", man: "На мужчине", details: "Детали" };
   const filmNames = { pine: "green", cocoa: "brown", sand: "sand", neon: "neon" };
   const initialColors = { suit: "cocoa", jacket: "pine" };
-  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
   function gallery(type, color, trim = "pink") {
     const variant = color === "neon" ? "neon-" + trim : color;
     return window.PEAK_GALLERIES[type][variant];
@@ -36,7 +35,105 @@
     if (typeof amount === "number") return new Intl.NumberFormat("ru-RU").format(amount) + " ₽";
     return amount || "Цена уточняется";
   }
-  window.PEAK = { products, colors, gallery, film, settings, price };
+  window.PEAK = { products, colors, gallery, film, settings, price, photoLoader, bindSwipe };
+
+  // Keep the next and previous photos warm without retaining a whole collection.
+  function preloadNeighbours(frames, index) {
+    if (navigator.connection?.saveData) return;
+    for (const step of [-1, 1]) {
+      const frame = frames[(index + step + frames.length) % frames.length];
+      if (frame.group === "film") continue;
+      const neighbour = new Image();
+      neighbour.fetchPriority = "low";
+      neighbour.src = frame.src;
+    }
+  }
+
+  // A direct selection can replace a pending request. Relative steps wait for
+  // the current photo to reach the screen so a slow load cannot skip a frame.
+  function photoLoader(surface, arrows) {
+    const notice = document.createElement("div");
+    notice.className = "photo-notice";
+    notice.innerHTML = '<span role="status"></span><button type="button" hidden>Повторить</button>';
+    notice.hidden = true;
+    surface.append(notice);
+    const retry = notice.querySelector("button");
+    const status = notice.querySelector("span");
+    let version = 0;
+    let timer;
+    let timeout;
+    let pending = false;
+    function finish(failed = false) {
+      clearTimeout(timer);
+      clearTimeout(timeout);
+      pending = false;
+      surface.removeAttribute("aria-busy");
+      for (const arrow of arrows) arrow.removeAttribute("aria-disabled");
+      notice.hidden = !failed;
+      retry.hidden = !failed;
+      if (failed) status.textContent = "Фото не загрузилось";
+    }
+    function cancel() {
+      version++;
+      finish();
+      retry.onclick = null;
+    }
+    function show(image, frames, index, ready, preload = true) {
+      cancel();
+      const request = version;
+      pending = true;
+      surface.setAttribute("aria-busy", "true");
+      for (const arrow of arrows) arrow.setAttribute("aria-disabled", "true");
+      timer = setTimeout(() => {
+        status.textContent = "Загружаем фото…";
+        notice.hidden = false;
+      }, 100);
+      const fail = () => {
+        if (request !== version) return;
+        version++;
+        finish(true);
+        retry.onclick = () => {
+          image.removeAttribute("src");
+          show(image, frames, index, ready, preload);
+        };
+      };
+      timeout = setTimeout(fail, 15000);
+      image.src = frames[index].src;
+      image.decode().then(() => {
+        if (request !== version) return;
+        clearTimeout(timeout);
+        ready?.();
+        finish();
+        if (preload) preloadNeighbours(frames, index);
+      }, fail);
+    }
+    return { show, cancel, get pending() { return pending; } };
+  }
+
+  function bindSwipe(surface, move, enabled = () => true) {
+    let start;
+    let suppressClickUntil = 0;
+    surface.addEventListener("touchstart", event => {
+      suppressClickUntil = 0;
+      start = event.touches.length === 1 && enabled() ? event.touches[0] : null;
+    }, { passive: true });
+    surface.addEventListener("touchcancel", () => { start = null; });
+    surface.addEventListener("touchend", event => {
+      if (!start) return;
+      const dx = event.changedTouches[0].clientX - start.clientX;
+      const dy = event.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (event.cancelable) event.preventDefault();
+      suppressClickUntil = performance.now() + 400;
+      move(dx < 0 ? 1 : -1);
+    }, { passive: false });
+    surface.addEventListener("click", event => {
+      if (event.detail === 0 || performance.now() >= suppressClickUntil) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
 
   // Match the narrow side margins of the wide frame to the studio background.
   function paintMargins(image, canvas) {
@@ -69,7 +166,7 @@
       <div class="catalog-stage">
         <button type="button" class="catalog-frame" aria-haspopup="dialog">
           <canvas class="studio-margins" aria-hidden="true" width="2" height="128"></canvas>
-          <img class="main-shot" loading="lazy" decoding="async" width="1008" height="1344" alt="">
+          <img class="main-shot" decoding="async" width="1008" height="1344" alt="">
         </button>
         <div class="catalog-pager" role="group" aria-label="Листать фотографии">
           <button type="button" class="catalog-prev" aria-label="Предыдущий кадр">${chevron(-1)}</button>
@@ -95,23 +192,14 @@
     const views = get(".card-views");
     const swatches = get(".swatch-set");
     const trimControl = get(".catalog-trim");
-    let frameAnimation;
-    photo.addEventListener("load", () => {
-      paintMargins(photo, canvas);
-      if (!motion.matches) return;
-      frameAnimation?.cancel();
-      frameAnimation = photoButton.animate([{ opacity: 0.6 }, { opacity: 1 }], {
-        duration: 220,
-        easing: "ease-out"
-      });
-    });
+    const loader = photoLoader(get(".catalog-stage"), article.querySelectorAll(".catalog-pager button"));
 
     function renderFrame(position) {
       index = (position + frames.length) % frames.length;
       const frame = frames[index];
       const caption = model.title + ", " + colors[color].title + ". " + groupLabels[frame.group] + ". " + frame.label;
       photo.alt = caption;
-      photo.src = frame.src;
+      loader.show(photo, frames, index, () => paintMargins(photo, canvas));
       photoButton.dataset.seated = String(frame.src === "media/campaign/suit.webp");
       photoButton.dataset.detail = String(frame.group === "details");
       photoButton.dataset.cutout = String(frame.src === "media/campaign/rider.webp");
@@ -165,8 +253,12 @@
     });
     const open = () => window.openProduct(type, color, trim, frames[index].src);
     for (const target of [photoButton, get(".card-title"), get(".card-open")]) target.addEventListener("click", open);
-    get(".catalog-prev").addEventListener("click", () => renderFrame(index - 1));
-    get(".catalog-next").addEventListener("click", () => renderFrame(index + 1));
+    function step(direction) {
+      if (!loader.pending) renderFrame(index + direction);
+    }
+    get(".catalog-prev").addEventListener("click", () => step(-1));
+    get(".catalog-next").addEventListener("click", () => step(1));
+    bindSwipe(photoButton, step);
     renderVariant("woman");
     return article;
   }

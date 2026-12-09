@@ -6,8 +6,10 @@
   const trims = { pink: 'Розовая', dark: 'Тёмная' };
   const sizes = { M: 'M (46–48)', L: 'L (48–50)', OS: 'Единый оверсайз' };
   const groups = { woman: 'На девушке', man: 'На мужчине', details: 'Детали', film: 'Видео' };
-  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  let photos;
   const key = 'peak-never-selection-v1';
+  const orderEmail = 'boyarinovan91@mail.ru';
+  const orderSubject = 'Новая заявка с сайта PEAK NEVER';
   const product = document.createElement('dialog');
   const choice = document.createElement('dialog');
   const zoom = document.createElement('dialog');
@@ -26,6 +28,7 @@
   let selection = [];
   let origin = null;
   let useStorage = true;
+  let sendingOrder = false;
 
   function id(item) {
     return [item.type, item.color, item.trim, item.size].join('|');
@@ -61,6 +64,7 @@
     dialog.setAttribute('aria-labelledby', label);
     document.body.append(dialog);
     dialog.addEventListener('click', event => {
+      if (dialog === choice && sendingOrder) return;
       if (event.target.closest('[data-pn-close]')) dialog.close();
       if (event.target === dialog) {
         const box = dialog.getBoundingClientRect();
@@ -111,8 +115,8 @@
       '<p>Измерения сняты с изделия в разложенном виде.</p></div></details>';
   }
   function ordering() {
-    return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите цвет и размер, нажмите «Оформить заказ» и оставьте контакт в корзине.</p>' +
-      '<p>После запуска магазина менеджер свяжется с вами для подтверждения заказа. Сейчас оформление работает в демо-режиме.</p></div></details>';
+    return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите цвет и размер, нажмите «Оформить заказ» и проверьте товары в корзине.</p>' +
+      '<p>Укажите имя и телефон или Telegram. Отправьте заявку, и менеджер свяжется с вами, чтобы уточнить наличие, стоимость и доставку.</p></div></details>';
   }
   function navigationButton(direction, label) {
     return '<button class="pn-arrow" type="button" data-pn-step="' + direction + '" aria-label="' + label + '">' +
@@ -142,12 +146,6 @@
       rail.scrollLeft = left + button.offsetWidth - rail.clientWidth;
     }
   }
-  product.addEventListener('load', event => {
-    const image = event.target;
-    if (!motion.matches || !product.open || !image.matches('.pn-stage img')) return;
-    image.getAnimations().forEach(animation => animation.cancel());
-    image.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-  }, true);
   function showShot(index) {
     const { frames } = state;
     state.shot = index;
@@ -166,6 +164,7 @@
     }
     picture.hidden = isFilm;
     if (isFilm) {
+      photos.cancel();
       const video = document.createElement('video');
       video.controls = true;
       video.playsInline = true;
@@ -177,7 +176,7 @@
     } else {
       const image = find(picture, 'img');
       picture.classList.toggle('pn-cutout', frame.src === 'media/campaign/rider.webp');
-      image.src = frame.src;
+      photos.show(image, frames, index);
       image.alt = label;
       picture.setAttribute('aria-label', 'Рассмотреть крупнее. ' + label);
     }
@@ -193,7 +192,7 @@
       rail.hidden = isFilm;
       rail.innerHTML = frames.map((entry, i) => entry.group !== frame.group || isFilm ? '' :
         '<button type="button" data-pn-shot="' + i + '" aria-label="' + escape(entry.label) + '" title="' + escape(entry.label) +
-        '"><img src="' + escape(entry.src) + '" decoding="async" loading="lazy" alt=""></button>').join('');
+        '"><img src="' + escape(entry.src) + '" decoding="async" loading="lazy" fetchpriority="low" alt=""></button>').join('');
       rail.scrollLeft = 0;
     }
     rail.querySelectorAll('button').forEach(button => {
@@ -203,6 +202,7 @@
     });
   }
   function moveShot(direction) {
+    if (photos.pending || (zoom.open && zoomPhotos.pending)) return;
     const length = state.frames.length - (zoom.open ? 1 : 0);
     showShot((state.shot + direction + length) % length);
     if (zoom.open) refreshZoom();
@@ -219,8 +219,7 @@
   }
   function openProduct(type, color = 'pine', trim = 'pink', openingSrc) {
     if (!types.includes(type) || !api()) return;
-    startTouch = null;
-    suppressZoomUntil = 0;
+    photos?.cancel();
     read();
     state = { type, color: colors.includes(color) ? color : 'pine', trim: Object.hasOwn(trims, trim) ? trim : 'pink', size: type === 'suit' ? 'M' : 'OS', frames: [], shot: 0 };
     const model = api().products[type];
@@ -239,6 +238,8 @@
       '<fieldset class="pn-field" data-pn-trims><legend>Отделка</legend><div class="pn-options">' + Object.entries(trims).map(([v, n]) => radio('pn-trim', v, n)).join('') + '</div></fieldset>' +
       (type === 'suit' ? '<fieldset class="pn-field"><legend>Размер брюк</legend><div class="pn-options">' + ['M', 'L'].map(v => radio('pn-size', v, sizes[v])).join('') + '</div><p class="pn-small">Верх костюма — единый оверсайз.</p></fieldset>' : '<div class="pn-field"><span class="pn-field-title">Размер</span><p class="pn-single">Единый оверсайз</p></div>') +
       '<button type="button" class="pn-action" data-pn-add aria-haspopup="dialog">Оформить заказ</button>' + measurements(type) + ordering() + '</div></div>';
+    photos = api().photoLoader(find(product, '.pn-stage'), product.querySelectorAll('[data-pn-step]'));
+    api().bindSwipe(find(product, '[data-pn-zoom]'), moveShot);
     refreshProduct(openingSrc);
     show(product);
     const active = find(product, '.pn-thumbs [aria-pressed="true"]');
@@ -260,7 +261,7 @@
     if (shot) showShot(Number(shot.dataset.pnShot));
     const step = event.target.closest('[data-pn-step]');
     if (step) moveShot(Number(step.dataset.pnStep));
-    if (event.target.closest('[data-pn-zoom]') && (event.detail === 0 || performance.now() > suppressZoomUntil)) openZoom();
+    if (event.target.closest('[data-pn-zoom]')) openZoom();
     if (event.target.closest('[data-pn-params]')) {
       const current = find(product, '[name="pn-color"]:checked');
       current.closest('fieldset').scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -273,8 +274,8 @@
     save();
     openSelection();
   });
-  function message() {
-    const lines = selection.map((item, index) =>
+  function message(items = selection) {
+    const lines = items.map((item, index) =>
       (index + 1) + '. ' + api().products[item.type].title + ' — ' + colorName(item) + '. ' + itemSize(item) + '.'
     );
     return 'Здравствуйте! Мой выбор PEAK NEVER:\n\n' + lines.join('\n') + '\n\nПодскажите, пожалуйста, наличие и стоимость.';
@@ -298,23 +299,30 @@
     }
     if (!find(choice, '.pn-checkout-form')) {
       choice.innerHTML = closeButton + heading + '<ul class="pn-list" aria-label="Вещи в корзине"></ul>' +
-        '<form class="pn-checkout-form" method="dialog" autocomplete="off">' +
-        '<label class="pn-contact-field"><span>Телефон или Telegram</span><input type="text" name="contact" maxlength="64" required autocapitalize="none" spellcheck="false" placeholder="+7 900 000-00-00 или @primer" aria-describedby="pn-demo-info"></label>' +
-        '<p class="pn-demo-note" id="pn-demo-info">Демо без отправки. Можно указать вымышленный контакт.</p>' +
+        '<form class="pn-checkout-form" method="post" action="https://formsubmit.co/ajax/' + orderEmail + '">' +
+        '<label class="pn-contact-field"><span>Ваше имя</span><input type="text" name="customer" maxlength="80" required autocomplete="given-name" placeholder="Как к вам обращаться"></label>' +
+        '<label class="pn-contact-field"><span>Телефон или Telegram</span><input type="text" name="contact" maxlength="64" required autocapitalize="none" spellcheck="false" placeholder="+7 900 000-00-00 или @primer"></label>' +
+        '<label class="pn-contact-field"><span>Комментарий к заказу (необязательно)</span><textarea name="comment" rows="2" maxlength="1000" placeholder="Например, вопрос о размере или доставке"></textarea></label>' +
+        '<input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">' +
+        '<p class="pn-order-note">Менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
+        '<p class="pn-send-error" role="alert"></p>' +
         '<div class="pn-choice-actions"><button class="pn-action" type="submit">Отправить заявку менеджеру</button>' +
+        '<button class="pn-cart-back" type="button" data-pn-stop hidden>Прервать ожидание</button>' +
         '<button class="pn-cart-back" type="button" data-pn-browse>Продолжить покупки</button>' +
         '<button class="pn-cart-back" type="button" data-pn-copy>Скопировать список вещей</button></div></form>' +
         '<p class="pn-feedback" role="status"></p>';
     }
     find(choice, '.pn-list').innerHTML = cartRows();
     find(choice, '.pn-summary-count').textContent = itemCount(selection.length);
+    find(choice, '.pn-send-error').replaceChildren();
+    find(choice, '.pn-feedback').replaceChildren();
+    find(choice, '.pn-manual')?.remove();
   }
   function renderConfirmation(total) {
     choice.innerHTML = closeButton + '<section class="pn-confirmation"><span class="pn-confirm-mark" aria-hidden="true">' + svg('m5 12 4.5 4.5L19 7') + '</span>' +
-      '<h2 id="pn-choice-title" tabindex="-1">Заявка оформлена</h2>' +
+      '<h2 id="pn-choice-title" tabindex="-1">Заявка отправлена</h2>' +
       '<p class="pn-summary-count">В заявке ' + itemCount(total) + '</p>' +
-      '<p class="pn-confirm-copy">В рабочей версии менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
-      '<p class="pn-demo-note">Это демо. Заявка и контакт никуда не отправлены.</p>' +
+      '<p class="pn-confirm-copy">Спасибо! Менеджер PEAK NEVER свяжется с вами по указанному контакту и уточнит детали заказа.</p>' +
       '<button class="pn-action" type="button" data-pn-browse>Вернуться в каталог</button></section>';
     choice.scrollTop = 0;
     find(choice, 'h2').focus({ preventScroll: true });
@@ -332,6 +340,7 @@
   document.body.append(zoom);
   const zoomWindow = find(zoom, '.pn-zoom-window');
   const zoomImage = find(zoomWindow, 'img');
+  const zoomPhotos = api().photoLoader(zoom, zoom.querySelectorAll('[data-pn-step]'));
   let enlarged = false;
   function fitZoom(focalX = .5, focalY = .5) {
     if (!zoom.open || !zoomImage.naturalWidth) return;
@@ -357,7 +366,7 @@
   }
   function refreshZoom() {
     const frame = state.frames[state.shot];
-    zoomImage.src = frame.src;
+    zoomPhotos.show(zoomImage, state.frames, state.shot, () => fitZoom(), false);
     zoomImage.alt = api().products[state.type].title + ', ' + colorName(itemNow()) + '. ' + frame.label;
     zoomImage.classList.toggle('pn-cutout', frame.src === 'media/campaign/rider.webp');
     find(zoom, '#pn-zoom-title').textContent = frame.label;
@@ -369,7 +378,6 @@
     zoom.showModal();
     refreshZoom();
   }
-  zoomImage.addEventListener('load', () => fitZoom());
   new ResizeObserver(() => fitZoom()).observe(zoomWindow);
   zoom.addEventListener('click', event => {
     if (event.target.closest('.pn-close')) zoom.close();
@@ -382,7 +390,12 @@
     if (step) moveShot(Number(step.dataset.pnStep));
   });
   zoom.addEventListener('close', () => {
+    if (zoom.open) return;
+    zoomPhotos.cancel();
     if (product.open) find(product, '[data-pn-zoom]').focus({ preventScroll: true });
+  });
+  product.addEventListener('close', () => {
+    if (!product.open) photos?.cancel();
   });
   function galleryKeys(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -390,6 +403,7 @@
     if (event.target.closest('video') || (zoom.open && enlarged && event.target === zoomWindow)) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
+    if (event.repeat) return;
     const thumbHadFocus = event.target.hasAttribute('data-pn-shot');
     moveShot(event.key === 'ArrowLeft' ? -1 : 1);
     if (thumbHadFocus) {
@@ -399,27 +413,7 @@
   }
   product.addEventListener('keydown', galleryKeys);
   zoom.addEventListener('keydown', galleryKeys);
-  let startTouch = null;
-  let suppressZoomUntil = 0;
-  for (const surface of [product, zoom]) {
-    surface.addEventListener('touchstart', event => {
-      const valid = event.touches.length === 1 && (surface === zoom
-        ? !enlarged && event.target.closest('.pn-zoom-window')
-        : event.target.closest('[data-pn-zoom]'));
-      startTouch = valid ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
-    }, { passive: true });
-    surface.addEventListener('touchend', event => {
-      if (!startTouch) return;
-      const dx = event.changedTouches[0].clientX - startTouch.x;
-      const dy = event.changedTouches[0].clientY - startTouch.y;
-      startTouch = null;
-      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-      if (event.cancelable) event.preventDefault();
-      suppressZoomUntil = performance.now() + 400;
-      moveShot(dx < 0 ? 1 : -1);
-    }, { passive: false });
-    surface.addEventListener('touchcancel', () => { startTouch = null; });
-  }
+  api().bindSwipe(zoomWindow, moveShot, () => !enlarged);
   async function copyMessage() {
     const value = message();
     const status = find(choice, '.pn-feedback');
@@ -442,18 +436,101 @@
     }
     status.textContent = copied ? 'Список вещей скопирован.' : 'Текст выделен. Выберите «Копировать».';
   }
+  function orderPayload(form, items, isPhone) {
+    const fields = form.elements;
+    const data = {
+      _subject: orderSubject,
+      _template: 'table',
+      _url: location.origin + location.pathname,
+      _honey: fields._honey.value,
+      'Имя покупателя': fields.customer.value.trim(),
+      [isPhone ? 'Телефон' : 'Telegram']: fields.contact.value.trim(),
+      'Количество позиций': String(items.length)
+    };
+    items.forEach((item, index) => {
+      data['Товар ' + (index + 1)] = [api().products[item.type].title, colorName(item), itemSize(item)].join(' · ');
+    });
+    const comment = fields.comment.value.trim();
+    if (comment) data['Комментарий'] = comment;
+    return data;
+  }
+  function setSending(form, pending) {
+    sendingOrder = pending;
+    form.setAttribute('aria-busy', String(pending));
+    choice.querySelectorAll('button, input, textarea').forEach(control => { control.disabled = pending; });
+    find(form, '[type="submit"]').textContent = pending ? 'Отправляем заявку…' : 'Отправить заявку менеджеру';
+    form.querySelectorAll('[data-pn-browse], [data-pn-copy]').forEach(button => { button.hidden = pending; });
+  }
+  async function sendOrder(form, items, isPhone) {
+    const payload = orderPayload(form, items, isPhone);
+    const error = find(form, '.pn-send-error');
+    error.replaceChildren();
+    setSending(form, true);
+    const controller = new AbortController();
+    const stop = find(form, '[data-pn-stop]');
+    stop.disabled = false;
+    stop.onclick = () => controller.abort();
+    const showStop = setTimeout(() => { stop.hidden = false; }, 5000);
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    let needsActivation = false;
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams(payload),
+        signal: controller.signal,
+        credentials: 'omit',
+        redirect: 'error'
+      });
+      if (!response.ok) throw new Error('Order request failed');
+      const result = await response.json();
+      needsActivation = /needs activation/i.test(result.message || '');
+      if (result.success !== true && result.success !== 'true') throw new Error('Submission was rejected');
+    } catch {
+      const link = document.createElement('a');
+      link.textContent = 'напишите нам на почту';
+      link.href = 'mailto:' + orderEmail + '?subject=' + encodeURIComponent(orderSubject) + '&body=' + encodeURIComponent(message(items));
+      const notice = needsActivation
+        ? 'Сервис ожидает подтверждения почты магазина. Чтобы связаться с менеджером, '
+        : 'Не удалось подтвердить отправку. Попробуйте ещё раз или ';
+      error.append(notice, link, '.');
+      error.scrollIntoView({ block: 'nearest' });
+      return;
+    } finally {
+      clearTimeout(showStop);
+      clearTimeout(timeout);
+      stop.hidden = true;
+      stop.onclick = null;
+      setSending(form, false);
+    }
+    // Keep items added in another tab while the manager request was in flight.
+    const submitted = new Set(items.map(id));
+    read();
+    selection = selection.filter(item => !submitted.has(id(item)));
+    save();
+    renderConfirmation(items.length);
+  }
+  choice.addEventListener('cancel', event => {
+    if (sendingOrder) event.preventDefault();
+  });
   choice.addEventListener('input', event => {
-    if (event.target.name === 'contact') event.target.setCustomValidity('');
+    event.target.setCustomValidity('');
   });
   choice.addEventListener('invalid', event => {
-    if (event.target.name === 'contact' && event.target.validity.valueMissing) {
-      event.target.setCustomValidity('Введите телефон или имя в Telegram.');
-    }
+    if (!event.target.validity.valueMissing) return;
+    if (event.target.name === 'customer') event.target.setCustomValidity('Укажите, как к вам обращаться.');
+    if (event.target.name === 'contact') event.target.setCustomValidity('Введите телефон или имя в Telegram.');
   }, true);
   choice.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    if (!form.matches('.pn-checkout-form')) return;
+    if (sendingOrder || !form.matches('.pn-checkout-form') || form.elements._honey.value) return;
+    const customer = form.elements.customer;
+    if (!customer.value.trim()) {
+      customer.setCustomValidity('Укажите, как к вам обращаться.');
+      customer.reportValidity();
+      return;
+    }
     const contact = form.elements.contact;
     const value = contact.value.trim();
     const isPhone = /^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''));
@@ -472,15 +549,13 @@
       if (feedback) feedback.textContent = 'Корзина изменилась. Проверьте состав заявки.';
       return;
     }
-    const total = selection.length;
-    selection = [];
-    save();
-    renderConfirmation(total);
+    sendOrder(form, selection.slice(), isPhone);
   });
   choice.addEventListener('close', () => {
     if (!choice.open) choice.replaceChildren();
   });
   choice.addEventListener('click', event => {
+    if (sendingOrder) return;
     if (event.target.closest('[data-pn-browse]')) {
       choice.close();
       const catalog = document.getElementById('catalog');
@@ -504,7 +579,7 @@
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     read(); count();
-    if (choice.open && !find(choice, '.pn-confirmation')) renderSelection();
+    if (choice.open && !sendingOrder && !find(choice, '.pn-confirmation')) renderSelection();
   });
   window.openProduct = openProduct;
   window.openSelection = openSelection;
