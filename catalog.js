@@ -264,8 +264,9 @@
   }
 
   document.getElementById("product-grid").append(makeCard("suit"), makeCard("jacket"));
-  for (const [id, file] of [["campaign-rider", "rider"], ["campaign-detail", "pocket"]]) {
-    document.getElementById(id).addEventListener("click", () => window.openProduct("suit", "neon", "pink", "media/campaign/" + file + ".webp"));
+  for (const target of document.querySelectorAll("#campaign-rider, #campaign-detail")) {
+    const shot = target.querySelector("img").getAttribute("src");
+    target.addEventListener("click", () => window.openProduct("suit", "neon", "pink", shot));
   }
   document.getElementById("selection-trigger").addEventListener("click", () => window.openSelection());
   const count = document.querySelector("[data-choice-count]");

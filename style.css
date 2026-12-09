@@ -71,8 +71,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.brand-home { flex: 0 0 63px; margin-right: 13px; }
-.brand-home img { width: 100%; height: auto; filter: brightness(0); }
+.brand-home { flex: 0 0 110px; margin-right: 13px; }
+.brand-home img { width: 100%; height: auto; }
 .selection-trigger {
   margin-left: auto;
   gap: 7px;
@@ -114,14 +114,9 @@ a, button { -webkit-tap-highlight-color: transparent; }
   font-weight: 760;
   letter-spacing: -.06em;
 }
-.poster-copy p {
-  margin: 1.3rem 0 1.65rem;
-  font-size: clamp(1rem, 1.18vw, 1.35rem);
-  line-height: 1.42;
-  letter-spacing: -.02em;
-}
 .catalog-cta {
   display: inline-flex;
+  margin-top: clamp(24px, 2.4vw, 42px);
   align-items: center;
   justify-content: center;
   min-height: 48px;
@@ -140,7 +135,13 @@ a, button { -webkit-tap-highlight-color: transparent; }
   border: 0;
   background: transparent;
 }
-.rider img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: right bottom; }
+.rider img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right bottom;
+  transform-origin: 60% 96%;
+}
 .poster-detail {
   padding: 0;
   text-align: left;
@@ -150,17 +151,21 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .poster-detail img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1.15;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
-  object-position: 55% 40%;
+  object-position: center 35%;
 }
-.poster-detail strong, .poster-detail span {
-  display: block;
+.poster-detail strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: clamp(.78rem, 1.05vw, 1rem);
+  font-weight: 650;
   line-height: 1.3;
   letter-spacing: -.025em;
 }
-.poster-detail strong { margin-top: 8px; font-size: .88rem; font-weight: 700; }
-.poster-detail span { margin-top: 2px; font-size: .8rem; }
+.poster-detail svg { flex: none; }
 .poster-detail:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 
 .footer { background: var(--campaign-surface); }
@@ -189,16 +194,17 @@ a, button { -webkit-tap-highlight-color: transparent; }
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .62fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: clamp(10px, 1.1vw, 20px) clamp(16px, 2.4vw, 36px);
-    height: clamp(560px, 44.9vw, 705px);
+    height: clamp(560px, 46vw, 760px);
     padding: clamp(12px, 1.75vw, 32px) var(--gutter) 0;
   }
   .poster-wordmark { grid-column: 1 / -1; }
   .poster-copy { grid-area: 2 / 1; align-self: end; margin-bottom: var(--poster-bottom); }
   .rider {
     position: absolute;
+    grid-area: 2 / 1 / 3 / -1;
     left: 58.3%;
-    bottom: .6%;
-    height: 97%;
+    bottom: 1.6%;
+    height: calc(100% + min(3.2vw, 58px));
     transform: translateX(-50%);
   }
   .poster-detail {
@@ -212,7 +218,6 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 @media (min-width: 641px) and (max-width: 850px) {
   .poster { height: 510px; }
-  .rider { height: 90%; }
 }
 @media (min-width: 641px) and (max-width: 719px) {
   .poster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -221,8 +226,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 640px) {
   :root { --gutter: 18px; scroll-padding-top: 8px; }
-  .top-nav { min-height: 54px; gap: 16px; font-size: .75rem; }
-  .brand-home { flex-basis: 39px; margin-right: 0; }
+  .top-nav { min-height: 54px; gap: clamp(10px, 3.5vw, 16px); font-size: .75rem; }
+  .brand-home { flex-basis: clamp(64px, 19vw, 90px); margin-right: 0; }
   .selection-trigger { margin-left: auto; gap: 4px; }
   .selection-trigger svg { width: 15px; height: 15px; }
   .poster { height: clamp(443px, 121vw, 568px); }
@@ -234,35 +239,46 @@ a, button { -webkit-tap-highlight-color: transparent; }
   }
   .rider {
     position: absolute;
-    right: -1.6%;
+    right: clamp(6px, 30vw - 130px, 64px);
     bottom: 2.7%;
-    height: 85%;
-    max-width: 62%;
-    object-fit: contain;
-    object-position: right bottom;
+    height: 83%;
+    max-width: 49%;
   }
-  .poster-copy { position: absolute; bottom: 34px; left: var(--gutter); width: 54%; }
-  .poster-copy h1 { font-size: clamp(1.95rem, 7.8vw, 3rem); line-height: 1; letter-spacing: -.065em; }
-  .poster-copy p { max-width: 145px; margin: 12px 0 18px; font-size: .85rem; font-weight: 550; line-height: 1.4; }
-  .poster-copy p span { display: block; }
-  .poster-copy p br, .poster-detail { display: none; }
-  .catalog-cta { min-height: 40px; padding: 9px 12px; font-size: .77rem; }
+  .poster-copy { position: absolute; bottom: 10%; left: var(--gutter); }
+  .poster-copy h1 { font-size: min(7.5vw, 3rem); line-height: 1; letter-spacing: -.05em; }
+  .poster-detail { display: none; }
+  .catalog-cta { margin-top: 20px; min-height: 44px; padding: 9px 12px; font-size: .77rem; }
   .footer-main, .footer-bottom { flex-direction: column; align-items: start; gap: 15px; }
   .footer-bottom nav { flex-wrap: wrap; gap: 15px; }
 }
+@media (max-width: 399px) {
+  .selection-trigger { position: relative; }
+  .choice-count {
+    position: absolute;
+    top: 0;
+    left: 7px;
+    min-width: 16px;
+    padding: 1px 4px;
+    font-size: .625rem;
+    line-height: 1.4;
+  }
+}
 @media (max-width: 359px) {
   :root { --gutter: 14px; }
-  .top-nav { gap: 12px; }
-  .brand-home { flex-basis: 31px; }
-  .poster-copy h1 { font-size: 1.6rem; }
-  .poster-copy p { max-width: 125px; font-size: .81rem; }
+  .top-nav { gap: 9px; font-size: .7rem; }
+  .brand-home { flex-basis: 56px; }
   .catalog-cta { padding-inline: 8px; }
-  .poster .rider { height: 80%; max-width: 55%; }
+  .poster { height: 125vw; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .poster-wordmark { animation: wordmark-enter 680ms var(--ease-out) both; }
-  .rider img { animation: rider-enter 720ms var(--ease-out) 75ms both; }
-  .poster-copy, .poster-detail { animation: poster-copy-enter 500ms var(--ease-out) 140ms both; }
+  .rider img {
+    animation: rider-enter 940ms cubic-bezier(.19,.75,.22,1) 100ms backwards;
+    transition: transform 450ms var(--ease-out);
+  }
+  .rider:focus-visible img { transform: rotate(-1.5deg) scale(1.02); }
+  .poster-detail svg { transition: transform 220ms var(--ease-out); }
+  .poster-detail:hover svg { transform: translate(2px, -2px); }
   .catalog-cta { transition: background-color 160ms ease-out; }
   :is(.pn-product, .film-dialog)[open] { animation: dialog-enter 300ms var(--ease-out); }
   :is(.pn-product, .film-dialog)[open]::backdrop { animation: overlay-enter 240ms ease-out; }
@@ -271,15 +287,18 @@ a, button { -webkit-tap-highlight-color: transparent; }
     to { clip-path: polygon(0 0, 108% 0, 100% 100%, 0 100%); }
   }
   @keyframes rider-enter {
-    from { opacity: .25; transform: translate(20px, 16px); }
-  }
-  @keyframes poster-copy-enter {
-    from { opacity: .5; transform: translateY(10px); }
+    from { opacity: 0; transform: translateX(24%) rotate(5deg) scale(.93); }
+    42% { opacity: 1; }
+    72% { transform: translateX(0) rotate(-1deg) scale(1); }
+    to { transform: none; }
   }
   @keyframes dialog-enter {
     from { opacity: .5; transform: translateY(10px); }
   }
   @keyframes overlay-enter { from { opacity: 0; } }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .rider:hover img { transform: rotate(-1.5deg) scale(1.02); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
