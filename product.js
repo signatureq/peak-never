@@ -28,7 +28,18 @@
   let selection = [];
   let origin = null;
   let useStorage = true;
-  let sendingOrder = false;
+  let pendingOrder = null;
+  let failedOrder = null;
+  const retryNotice = document.createElement('aside');
+  retryNotice.className = 'pn-retry-notice';
+  retryNotice.hidden = true;
+  retryNotice.innerHTML = '<span role="alert"></span><button type="button" data-pn-retry>Открыть корзину</button>' +
+    '<button type="button" data-pn-dismiss aria-label="Скрыть уведомление">' + closeIcon + '</button>';
+  document.body.append(retryNotice);
+  retryNotice.addEventListener('click', event => {
+    if (event.target.closest('[data-pn-retry]')) openSelection();
+    if (event.target.closest('[data-pn-dismiss]')) retryNotice.hidden = true;
+  });
 
   function id(item) {
     return [item.type, item.color, item.trim, item.size].join('|');
@@ -64,7 +75,6 @@
     dialog.setAttribute('aria-labelledby', label);
     document.body.append(dialog);
     dialog.addEventListener('click', event => {
-      if (dialog === choice && sendingOrder) return;
       if (event.target.closest('[data-pn-close]')) dialog.close();
       if (event.target === dialog) {
         const box = dialog.getBoundingClientRect();
@@ -270,6 +280,11 @@
     if (!event.target.closest('[data-pn-add]')) return;
     const item = itemNow();
     read();
+    if (pendingOrder?.items.some(entry => id(entry) === id(item))) {
+      renderConfirmation(pendingOrder.items.length);
+      show(choice);
+      return;
+    }
     if (!selection.some(entry => id(entry) === id(item))) selection.push(item);
     save();
     openSelection();
@@ -292,8 +307,11 @@
     }).join('');
   }
   function renderSelection() {
+    retryNotice.hidden = true;
     const heading = '<header class="pn-cart-head"><h2 id="pn-choice-title">Корзина</h2><p class="pn-summary-count"></p></header>';
     if (!selection.length) {
+      if (pendingOrder) return renderConfirmation(pendingOrder.items.length);
+      failedOrder = null;
       choice.innerHTML = closeButton + heading + '<p class="pn-empty">Корзина пока пуста. Выберите костюм или кофту в каталоге.</p><button class="pn-action" type="button" data-pn-browse>Перейти в каталог</button>';
       return;
     }
@@ -307,22 +325,41 @@
         '<p class="pn-order-note">Менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
         '<p class="pn-send-error" role="alert"></p>' +
         '<div class="pn-choice-actions"><button class="pn-action" type="submit">Отправить заявку менеджеру</button>' +
-        '<button class="pn-cart-back" type="button" data-pn-stop hidden>Прервать ожидание</button>' +
         '<button class="pn-cart-back" type="button" data-pn-browse>Продолжить покупки</button>' +
         '<button class="pn-cart-back" type="button" data-pn-copy>Скопировать список вещей</button></div></form>' +
         '<p class="pn-feedback" role="status"></p>';
     }
     find(choice, '.pn-list').innerHTML = cartRows();
     find(choice, '.pn-summary-count').textContent = itemCount(selection.length);
-    find(choice, '.pn-send-error').replaceChildren();
+    const error = find(choice, '.pn-send-error');
+    error.replaceChildren();
+    if (failedOrder) {
+      const fields = find(choice, 'form').elements;
+      // If another cart is open, keep any new contact information the shopper is typing.
+      if (!fields.customer.value && !fields.contact.value && !fields.comment.value) {
+        for (const [key, value] of Object.entries(failedOrder.fields)) fields[key].value = value;
+      }
+      const link = document.createElement('a');
+      link.textContent = 'напишите нам на почту';
+      link.href = 'mailto:' + orderEmail + '?subject=' + encodeURIComponent(orderSubject) + '&body=' + encodeURIComponent(message());
+      error.append(failedOrder.notice, link, '.');
+    }
+    updateSubmitButton();
     find(choice, '.pn-feedback').replaceChildren();
     find(choice, '.pn-manual')?.remove();
+  }
+  function updateSubmitButton() {
+    const submit = find(choice, '[type="submit"]');
+    if (!submit) return;
+    submit.disabled = Boolean(pendingOrder);
+    submit.textContent = pendingOrder ? 'Предыдущая заявка ещё в пути' :
+      failedOrder ? 'Отправить ещё раз' : 'Отправить заявку менеджеру';
   }
   function renderConfirmation(total) {
     choice.innerHTML = closeButton + '<section class="pn-confirmation"><span class="pn-confirm-mark" aria-hidden="true">' + svg('m5 12 4.5 4.5L19 7') + '</span>' +
       '<h2 id="pn-choice-title" tabindex="-1">Заявка отправлена</h2>' +
       '<p class="pn-summary-count">В заявке ' + itemCount(total) + '</p>' +
-      '<p class="pn-confirm-copy">Спасибо! Менеджер PEAK NEVER свяжется с вами по указанному контакту и уточнит детали заказа.</p>' +
+      '<p class="pn-confirm-copy" role="status">Спасибо! Как только менеджер получит заявку, он свяжется с вами и уточнит детали заказа.</p>' +
       '<button class="pn-action" type="button" data-pn-browse>Вернуться в каталог</button></section>';
     choice.scrollTop = 0;
     find(choice, 'h2').focus({ preventScroll: true });
@@ -454,67 +491,67 @@
     if (comment) data['Комментарий'] = comment;
     return data;
   }
-  function setSending(form, pending) {
-    sendingOrder = pending;
-    form.setAttribute('aria-busy', String(pending));
-    choice.querySelectorAll('button, input, textarea').forEach(control => { control.disabled = pending; });
-    find(form, '[type="submit"]').textContent = pending ? 'Отправляем заявку…' : 'Отправить заявку менеджеру';
-    form.querySelectorAll('[data-pn-browse], [data-pn-copy]').forEach(button => { button.hidden = pending; });
-  }
   async function sendOrder(form, items, isPhone) {
     const payload = orderPayload(form, items, isPhone);
-    const error = find(form, '.pn-send-error');
-    error.replaceChildren();
-    setSending(form, true);
+    // Keep contact details only in this page's memory for a possible retry.
+    const fields = Object.fromEntries(['customer', 'contact', 'comment'].map(name => [name, form.elements[name].value]));
+    pendingOrder = { items };
+    failedOrder = null;
     const controller = new AbortController();
-    const stop = find(form, '[data-pn-stop]');
-    stop.disabled = false;
-    stop.onclick = () => controller.abort();
-    const showStop = setTimeout(() => { stop.hidden = false; }, 5000);
     const timeout = setTimeout(() => controller.abort(), 60000);
     let needsActivation = false;
     try {
-      const response = await fetch(form.action, {
+      if (!navigator.onLine) throw new Error('Offline');
+      const request = fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: new URLSearchParams(payload),
+        keepalive: true,
         signal: controller.signal,
         credentials: 'omit',
         redirect: 'error'
       });
+      // These are exactly the items reviewed on submit. Further additions belong to a new cart.
+      selection = [];
+      save();
+      renderConfirmation(items.length);
+      const response = await request;
       if (!response.ok) throw new Error('Order request failed');
       const result = await response.json();
       needsActivation = /needs activation/i.test(result.message || '');
       if (result.success !== true && result.success !== 'true') throw new Error('Submission was rejected');
     } catch {
-      const link = document.createElement('a');
-      link.textContent = 'напишите нам на почту';
-      link.href = 'mailto:' + orderEmail + '?subject=' + encodeURIComponent(orderSubject) + '&body=' + encodeURIComponent(message(items));
       const notice = needsActivation
         ? 'Сервис ожидает подтверждения почты магазина. Чтобы связаться с менеджером, '
-        : 'Не удалось подтвердить отправку. Попробуйте ещё раз или ';
-      error.append(notice, link, '.');
-      error.scrollIntoView({ block: 'nearest' });
+        : 'Не удалось подтвердить отправку. Проверьте корзину и попробуйте ещё раз или ';
+      pendingOrder = null;
+      failedOrder = { fields, notice };
+      read();
+      selection = clean([...items, ...selection]);
+      save();
+      if (choice.open) {
+        renderSelection();
+        const error = find(choice, '.pn-send-error');
+        error.scrollIntoView({ block: 'center', behavior: 'instant' });
+        find(choice, '[type="submit"]').focus({ preventScroll: true });
+      } else {
+        retryNotice.hidden = false;
+        find(retryNotice, '[role="alert"]').textContent = 'Не удалось подтвердить отправку. Товары вернулись в корзину.';
+      }
       return;
     } finally {
-      clearTimeout(showStop);
       clearTimeout(timeout);
-      stop.hidden = true;
-      stop.onclick = null;
-      setSending(form, false);
     }
-    // Keep items added in another tab while the manager request was in flight.
-    const submitted = new Set(items.map(id));
-    read();
-    selection = selection.filter(item => !submitted.has(id(item)));
-    save();
-    renderConfirmation(items.length);
+    pendingOrder = null;
+    const receipt = find(choice, '.pn-confirm-copy');
+    if (receipt) receipt.textContent = 'Спасибо! Менеджер PEAK NEVER свяжется с вами и уточнит детали заказа.';
+    updateSubmitButton();
   }
-  choice.addEventListener('cancel', event => {
-    if (sendingOrder) event.preventDefault();
-  });
   choice.addEventListener('input', event => {
     event.target.setCustomValidity('');
+    if (failedOrder && Object.hasOwn(failedOrder.fields, event.target.name)) {
+      failedOrder.fields[event.target.name] = event.target.value;
+    }
   });
   choice.addEventListener('invalid', event => {
     if (!event.target.validity.valueMissing) return;
@@ -524,7 +561,7 @@
   choice.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    if (sendingOrder || !form.matches('.pn-checkout-form') || form.elements._honey.value) return;
+    if (pendingOrder || !form.matches('.pn-checkout-form') || form.elements._honey.value) return;
     const customer = form.elements.customer;
     if (!customer.value.trim()) {
       customer.setCustomValidity('Укажите, как к вам обращаться.');
@@ -555,7 +592,6 @@
     if (!choice.open) choice.replaceChildren();
   });
   choice.addEventListener('click', event => {
-    if (sendingOrder) return;
     if (event.target.closest('[data-pn-browse]')) {
       choice.close();
       const catalog = document.getElementById('catalog');
@@ -579,7 +615,7 @@
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     read(); count();
-    if (choice.open && !sendingOrder && !find(choice, '.pn-confirmation')) renderSelection();
+    if (choice.open && !find(choice, '.pn-confirmation')) renderSelection();
   });
   window.openProduct = openProduct;
   window.openSelection = openSelection;
