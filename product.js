@@ -10,13 +10,15 @@
   const key = 'peak-never-selection-v1';
   const orderEmail = 'boyarinovan91@mail.ru';
   const orderSubject = 'Новая заявка с сайта PEAK NEVER';
+  const consentVersion = '10.12.2026';
   const checkoutFields = ['customer', 'contact', 'delivery', 'city', 'pickup', 'comment'];
   const requiredMessages = {
     customer: 'Укажите, как к вам обращаться.',
     contact: 'Введите телефон или имя в Telegram.',
     delivery: 'Выберите СДЭК или Ozon.',
     city: 'Укажите город или населённый пункт.',
-    pickup: 'Укажите адрес пункта выдачи.'
+    pickup: 'Укажите адрес пункта выдачи.',
+    consent: 'Для отправки заявки подтвердите согласие на обработку персональных данных.'
   };
   const product = document.createElement('dialog');
   const choice = document.createElement('dialog');
@@ -113,7 +115,7 @@
     return { type: state.type, color: state.color, trim: state.color === 'neon' ? state.trim : '', size: state.size };
   }
   function itemSize(item) { return item.type === 'suit' ? 'Брюки ' + sizes[item.size] + ', верх оверсайз' : sizes.OS; }
-  function price(type) { return api().price(type) || 'Цена уточняется'; }
+  function price(type) { return api().price(type); }
   function radio(name, value, label) {
     return '<label class="pn-option"><input type="radio" name="' + name + '" value="' + value + '"><span>' + label + '</span></label>';
   }
@@ -134,7 +136,14 @@
   }
   function ordering() {
     return '<details class="pn-guide"><summary>Как заказать</summary><div><p>Выберите цвет и размер, нажмите «Оформить заказ» и проверьте товары в корзине.</p>' +
-      '<p>Укажите имя и телефон или Telegram. Выберите СДЭК или Ozon, введите город и адрес пункта выдачи. После отправки заявки менеджер свяжется с вами, чтобы уточнить наличие, стоимость и доставку.</p></div></details>';
+      '<p>Укажите имя и телефон или Telegram. Выберите СДЭК или Ozon, введите город и адрес пункта выдачи. Менеджер подтвердит наличие вещей и согласует с вами стоимость доставки.</p></div></details>';
+  }
+  function careGuide() {
+    return '<details class="pn-guide"><summary>Состав и уход</summary><div>' +
+      '<p><strong>Флис, 100% полиэстер. Плотность 360 г/м².</strong></p><ul class="pn-care">' +
+      '<li>Стирайте на деликатном режиме при температуре до 30 °C с вещами похожих цветов.</li>' +
+      '<li>Стирайте без отбеливателя.</li><li>Сушите вдали от батареи и источников сильного тепла.</li>' +
+      '<li>При глажке обходите принты и декоративные элементы.</li></ul></div></details>';
   }
   function navigationButton(direction, label) {
     return '<button class="pn-arrow" type="button" data-pn-step="' + direction + '" aria-label="' + label + '">' +
@@ -255,7 +264,7 @@
       '<fieldset class="pn-field"><legend>Цвет <strong data-pn-color-name></strong></legend><div class="pn-swatches">' + swatches + '</div></fieldset>' +
       '<fieldset class="pn-field" data-pn-trims><legend>Отделка</legend><div class="pn-options">' + Object.entries(trims).map(([v, n]) => radio('pn-trim', v, n)).join('') + '</div></fieldset>' +
       (type === 'suit' ? '<fieldset class="pn-field"><legend>Размер брюк</legend><div class="pn-options">' + ['M', 'L'].map(v => radio('pn-size', v, sizes[v])).join('') + '</div><p class="pn-small">Верх костюма — единый оверсайз.</p></fieldset>' : '<div class="pn-field"><span class="pn-field-title">Размер</span><p class="pn-single">Единый оверсайз</p></div>') +
-      '<button type="button" class="pn-action" data-pn-add aria-haspopup="dialog">Оформить заказ</button>' + measurements(type) + ordering() + '</div></div>';
+      '<button type="button" class="pn-action" data-pn-add aria-haspopup="dialog">Оформить заказ</button>' + measurements(type) + careGuide() + ordering() + '</div></div>';
     photos = api().photoLoader(find(product, '.pn-stage'), product.querySelectorAll('[data-pn-step]'));
     api().bindSwipe(find(product, '[data-pn-zoom]'), moveShot);
     refreshProduct(openingSrc);
@@ -299,9 +308,9 @@
   });
   function message(items = selection) {
     const lines = items.map((item, index) =>
-      (index + 1) + '. ' + api().products[item.type].title + ' — ' + colorName(item) + '. ' + itemSize(item) + '.'
+      (index + 1) + '. ' + api().products[item.type].title + ' — ' + colorName(item) + '. ' + itemSize(item) + '. ' + price(item.type)
     );
-    return 'Здравствуйте! Мой выбор PEAK NEVER:\n\n' + lines.join('\n') + '\n\nПодскажите, пожалуйста, наличие и стоимость.';
+    return 'Здравствуйте! Мой выбор PEAK NEVER:\n\n' + lines.join('\n') + '\n\nЗа товары — ' + api().subtotal(items) + '. Подтвердите, пожалуйста, наличие и условия доставки.';
   }
   function itemCount(total) {
     const forms = { one: 'вещь', few: 'вещи', many: 'вещей' };
@@ -311,7 +320,7 @@
     return selection.map(item => {
       const title = api().products[item.type].title;
       const firstPhoto = api().gallery(item.type, item.color, item.trim || 'pink')[0];
-      return '<li class="pn-row"><img src="' + escape(firstPhoto.src) + '" width="80" height="106" alt=""><div><h3>' + escape(title) + '</h3><p>' + escape(colorName(item)) + '</p><p>' + escape(itemSize(item)) + '</p></div><button type="button" data-pn-remove="' + escape(id(item)) + '" aria-label="Убрать ' + escape(title + ', ' + colorName(item) + ', ' + itemSize(item)) + '">Убрать</button></li>';
+      return '<li class="pn-row"><img src="' + escape(firstPhoto.src) + '" width="80" height="106" alt=""><div><h3>' + escape(title) + '</h3><p>' + escape(colorName(item)) + '</p><p>' + escape(itemSize(item)) + '</p><strong>' + price(item.type) + '</strong></div><button type="button" data-pn-remove="' + escape(id(item)) + '" aria-label="Убрать ' + escape(title + ', ' + colorName(item) + ', ' + itemSize(item)) + '">Убрать</button></li>';
     }).join('');
   }
   function renderSelection() {
@@ -324,7 +333,7 @@
       return;
     }
     if (!find(choice, '.pn-checkout-form')) {
-      choice.innerHTML = closeButton + heading + '<ul class="pn-list" aria-label="Вещи в корзине"></ul>' +
+      choice.innerHTML = closeButton + heading + '<ul class="pn-list" aria-label="Вещи в корзине"></ul><p class="pn-subtotal">За товары <strong></strong></p>' +
         '<form class="pn-checkout-form" method="post" action="https://formsubmit.co/ajax/' + orderEmail + '">' +
         '<label class="pn-contact-field"><span>Ваше имя</span><input type="text" name="customer" maxlength="80" required autocomplete="given-name" placeholder="Как к вам обращаться"></label>' +
         '<label class="pn-contact-field"><span>Телефон или Telegram</span><input type="text" name="contact" maxlength="64" required autocapitalize="none" spellcheck="false" placeholder="+7 900 000-00-00 или @primer"></label>' +
@@ -336,7 +345,9 @@
         '<label class="pn-contact-field"><span>Адрес пункта выдачи</span><input type="text" name="pickup" maxlength="250" required autocomplete="off" placeholder="Улица, дом, корпус"></label>' +
         '<label class="pn-contact-field"><span>Комментарий к заказу (необязательно)</span><textarea name="comment" rows="2" maxlength="1000" placeholder="Например, вопрос о размере или доставке"></textarea></label>' +
         '<input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">' +
-        '<p class="pn-order-note">Менеджер свяжется с вами, чтобы подтвердить наличие, стоимость и доставку.</p>' +
+        '<p class="pn-order-note">Менеджер подтвердит наличие вещей и согласует с вами стоимость доставки.</p>' +
+        '<div class="pn-permission"><label><input type="checkbox" name="consent" required><span>Даю согласие на обработку персональных данных для оформления заявки</span></label>' +
+        '<p><a href="consent.html" target="_blank" rel="noopener">Текст согласия</a> · <a href="privacy.html" target="_blank" rel="noopener">Политика обработки данных</a></p></div>' +
         '<p class="pn-send-error" role="alert"></p>' +
         '<div class="pn-choice-actions"><button class="pn-action" type="submit">Отправить заявку менеджеру</button>' +
         '<button class="pn-cart-back" type="button" data-pn-browse>Продолжить покупки</button>' +
@@ -344,6 +355,7 @@
         '<p class="pn-feedback" role="status"></p>';
     }
     find(choice, '.pn-list').innerHTML = cartRows();
+    find(choice, '.pn-subtotal strong').textContent = api().subtotal(selection);
     find(choice, '.pn-summary-count').textContent = itemCount(selection.length);
     const error = find(choice, '.pn-send-error');
     error.replaceChildren();
@@ -502,8 +514,11 @@
       'Количество позиций': String(items.length)
     };
     items.forEach((item, index) => {
-      data['Товар ' + (index + 1)] = [api().products[item.type].title, colorName(item), itemSize(item)].join(' · ');
+      data['Товар ' + (index + 1)] = [api().products[item.type].title, colorName(item), itemSize(item), price(item.type)].join(' · ');
     });
+    data['За товары без доставки'] = api().subtotal(items);
+    data['Согласие на обработку персональных данных'] = 'Подтверждено покупателем. Редакция ' + consentVersion;
+    data['Время подтверждения (UTC)'] = new Date().toISOString();
     const comment = fields.comment.value.trim();
     if (comment) data['Комментарий'] = comment;
     return data;
@@ -583,6 +598,7 @@
     event.preventDefault();
     const form = event.target;
     if (pendingOrder || !form.matches('.pn-checkout-form') || form.elements._honey.value) return;
+    if (!form.elements.consent.reportValidity()) return;
     for (const name of ['customer', 'city', 'pickup']) {
       const field = form.elements[name];
       if (!field.value.trim()) {

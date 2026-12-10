@@ -21,6 +21,7 @@
 .card-heading h3, .card-heading p { margin: 0; }
 .card-heading h3 { font-size: clamp(1.3rem, 2.05vw, 2.2rem); line-height: 1.15; font-weight: 720; letter-spacing: -.05em; }
 .card-heading p { color: #565651; font-size: .9rem; }
+.card-price { display: inline-block; font-weight: 650; white-space: nowrap; }
 .card-title, .catalog-frame, .swatch, .card-views button, .catalog-pager button {
   appearance: none;
   border: 0;

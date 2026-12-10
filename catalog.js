@@ -1,17 +1,17 @@
 (() => {
   "use strict";
 
-  const settings = { telegram: "", prices: { suit: null, jacket: null } };
+  const settings = { telegram: "", prices: { suit: 14900, jacket: 8900 } };
   const products = {
     suit: {
       title: "Флисовый костюм",
       subtitle: "Анорак и брюки",
-      description: "Анорак на короткой молнии и брюки свободного кроя. Контрастный нагрудный карман и вставки на локтях."
+      description: "Костюм из плотного флиса. Анорак оверсайз с короткой молнией, контрастным нагрудным карманом и накладками на локтях. У брюк свободный крой и эластичный пояс."
     },
     jacket: {
       title: "Флисовая кофта",
       subtitle: "На полной молнии",
-      description: "Кофта свободного кроя на полной молнии. Высокий воротник, боковые карманы и контрастные вставки на рукавах."
+      description: "Кофта оверсайз из плотного флиса с высоким воротником. Молния расстёгивается по всей длине. По бокам — карманы, на рукавах — контрастные вставки."
     }
   };
   const colors = {
@@ -30,12 +30,10 @@
   function film(type, color, extension = "mp4") {
     return "media/film/" + type + "-" + filmNames[color] + "." + extension;
   }
-  function price(type) {
-    const amount = settings.prices[type];
-    if (typeof amount === "number") return new Intl.NumberFormat("ru-RU").format(amount) + " ₽";
-    return amount || "Цена уточняется";
-  }
-  window.PEAK = { products, colors, gallery, film, settings, price, photoLoader, bindSwipe };
+  const rubles = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
+  function price(type) { return rubles.format(settings.prices[type]); }
+  function subtotal(items) { return rubles.format(items.reduce((sum, item) => sum + settings.prices[item.type], 0)); }
+  window.PEAK = { products, colors, gallery, film, settings, price, subtotal, photoLoader, bindSwipe };
 
   // Keep the next and previous photos warm without retaining a whole collection.
   function preloadNeighbours(frames, index) {
@@ -160,8 +158,8 @@
     article.setAttribute("aria-labelledby", "title-" + type);
     article.innerHTML = `
       <header class="card-heading">
-        <h3 id="title-${type}"><button type="button" class="card-title" aria-haspopup="dialog">${model.title}</button></h3>
-        <p>${model.subtitle}</p>
+        <div><h3 id="title-${type}"><button type="button" class="card-title" aria-haspopup="dialog">${model.title}</button></h3>
+        <p>${model.subtitle}</p></div><strong class="card-price">${price(type)}</strong>
       </header>
       <div class="catalog-stage">
         <button type="button" class="catalog-frame" aria-haspopup="dialog">
