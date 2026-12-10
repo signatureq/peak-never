@@ -8,9 +8,9 @@
   const groups = { woman: 'На девушке', man: 'На мужчине', details: 'Детали', film: 'Видео' };
   let photos;
   const key = 'peak-never-selection-v1';
-  const orderEmail = 'boyarinovan91@mail.ru';
+  const orderEmail = 'peaknever.outdoor@gmail.com';
   const orderSubject = 'Новая заявка с сайта PEAK NEVER';
-  const consentVersion = '10.12.2026';
+  const consentVersion = '10.12.2026 (2)';
   const checkoutFields = ['customer', 'contact', 'delivery', 'city', 'pickup', 'comment'];
   const requiredMessages = {
     customer: 'Укажите, как к вам обращаться.',
