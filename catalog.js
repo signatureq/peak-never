@@ -159,7 +159,7 @@
     article.innerHTML = `
       <header class="card-heading">
         <div><h3 id="title-${type}"><button type="button" class="card-title" aria-haspopup="dialog">${model.title}</button></h3>
-        <p>${model.subtitle}</p></div><strong class="card-price">${price(type)}</strong>
+        <p>${model.subtitle}</p></div>
       </header>
       <div class="catalog-stage">
         <button type="button" class="catalog-frame" aria-haspopup="dialog">
@@ -180,7 +180,7 @@
             <select aria-label="Отделка неоновой модели"><option value="pink">Розовая</option><option value="dark">Тёмная</option></select>
           </label>
         </div>
-        <button type="button" class="card-open" aria-haspopup="dialog">Открыть карточку</button>
+        <button type="button" class="card-open" aria-haspopup="dialog" aria-label="${price(type)} — ${model.title}. Открыть карточку"><span class="card-price">${price(type)}</span></button>
       </div>
       <span class="catalog-announce" role="status" aria-live="polite"></span>`;
     const get = selector => article.querySelector(selector);
