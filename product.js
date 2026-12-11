@@ -10,7 +10,6 @@
   const key = 'peak-never-selection-v1';
   const orderEmail = 'peaknever.outdoor@gmail.com';
   const orderSubject = 'Новая заявка с сайта PEAK NEVER';
-  const consentVersion = '10.12.2026 (2)';
   const checkoutFields = ['customer', 'contact', 'delivery', 'city', 'pickup', 'comment'];
   const requiredMessages = {
     customer: 'Укажите, как к вам обращаться.',
@@ -519,11 +518,14 @@
       data['Товар ' + (index + 1)] = [api().products[item.type].title, colorName(item), itemSize(item), price(item.type)].join(' · ');
     });
     data['За товары без доставки'] = api().subtotal(items);
-    data['Согласие на обработку персональных данных'] = 'Подтверждено покупателем. Редакция ' + consentVersion;
-    data['Время подтверждения (UTC)'] = new Date().toISOString();
     const comment = fields.comment.value.trim();
     if (comment) data['Комментарий'] = comment;
-    return data;
+    const body = new URLSearchParams();
+    for (const [label, value] of Object.entries(data)) {
+      // FormSubmit normalizes ordinary spaces in form keys. A four-per-em space keeps email labels readable and wrappable.
+      body.append(label.replaceAll(' ', '\u2005'), value);
+    }
+    return body;
   }
   async function sendOrder(form, items, isPhone) {
     const payload = orderPayload(form, items, isPhone);
@@ -539,7 +541,7 @@
       const request = fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },
-        body: new URLSearchParams(payload),
+        body: payload,
         keepalive: true,
         signal: controller.signal,
         credentials: 'omit',
