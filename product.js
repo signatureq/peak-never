@@ -349,7 +349,7 @@
         '<input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">' +
         '<p class="pn-order-note">Менеджер подтвердит наличие вещей и согласует с вами стоимость доставки.</p>' +
         '<div class="pn-permission"><label><input type="checkbox" name="consent" required><span>Даю согласие на обработку персональных данных для оформления заявки</span></label>' +
-        '<p><a href="consent.html" target="_blank" rel="noopener">Текст согласия</a> · <a href="privacy.html" target="_blank" rel="noopener">Политика обработки данных</a></p></div>' +
+        '<p><a href="consent.html" target="_blank" rel="noopener">Обработка персональных данных</a> · <a href="privacy.html" target="_blank" rel="noopener">Политика обработки данных</a></p></div>' +
         '<p class="pn-send-error" role="alert"></p>' +
         '<div class="pn-choice-actions"><button class="pn-action" type="submit">Отправить заявку менеджеру</button>' +
         '<button class="pn-cart-back" type="button" data-pn-browse>Продолжить покупки</button>' +
